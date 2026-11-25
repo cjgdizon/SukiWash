@@ -1,0 +1,21 @@
+{
+  "name": "sukiwash-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "db:push": "node scripts/db-push.mjs",
+    "db:seed:staging": "node scripts/seed-staging.mjs",
+    "functions:deploy": "supabase functions deploy staff-admin --no-verify-jwt --yes && supabase functions deploy notify-dispatch --no-verify-jwt --yes && supabase functions deploy chatbot-query --no-verify-jwt --yes",
+    "test:backend": "vitest run tests/backend",
+    "test:unit": "vitest run tests/unit"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.119.2"
+  },
+  "devDependencies": {
+    "dotenv": "^18.0.10",
+    "supabase": "^3.4.0",
+    "vitest": "^5.1.2"
+  }
+}
