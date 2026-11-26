@@ -117,6 +117,19 @@ describe('TC-004 & TC-005: Service Catalog, Duration Rules, and Customer Vehicle
     const { data: custBVehicles } = await custB.from('vehicles').select('plate_number').eq('plate_number', plate);
     expect(custBVehicles).toEqual([]);
 
+    // Customer cannot probe whether another customer's plate is registered
+    const { data: probeSaved, error: probeErr } = await custB.rpc('save_customer_vehicle', {
+      p_plate_number: plate,
+      p_model: 'Probe Vehicle',
+      p_vehicle_type_id: vtByName.get('SUV').vehicle_type_id,
+    });
+    expect(probeErr).toBeNull();
+    expect(probeSaved.duplicate_plate_warning).toBe(false);
+    await custB.rpc('deactivate_vehicle', {
+      p_vehicle_id: probeSaved.vehicle.vehicle_id,
+      p_reason: 'TC-005 probe cleanup',
+    });
+
     // Deactivate test vehicle so Customer A stays tidy
     await custA.rpc('deactivate_vehicle', {
       p_vehicle_id: saved.vehicle.vehicle_id,

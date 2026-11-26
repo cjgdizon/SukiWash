@@ -95,8 +95,8 @@ describe('TC-010, TC-011, TC-012: QR Check-In, Walk-In Gap Guard, and Assignment
   it('TC-011 & TC-012: QR check-in creates 1 job, repeated scan returns existing job, cancelled QR fails, and attendant capacity + reassignment rules hold', async () => {
     const { client: custA } = await signInAs(...CREDS.customerA);
     const { client: cashier } = await signInAs(...CREDS.cashier);
-    const { user: att1User } = await signInAs(...CREDS.attendant1);
-    const { user: att2User } = await signInAs(...CREDS.attendant2);
+    const { client: att1, user: att1User } = await signInAs(...CREDS.attendant1);
+    const { client: att2, user: att2User } = await signInAs(...CREDS.attendant2);
     createdAttendantIds.push(att1User.id, att2User.id);
     await releaseAllActiveAssignmentsAndTestAllocations(createdAttendantIds);
 
@@ -134,13 +134,22 @@ describe('TC-010, TC-011, TC-012: QR Check-In, Walk-In Gap Guard, and Assignment
     expect(lookupRes.error).toBeNull();
     expect(lookupRes.data.booking.booking_code).toBe(b1.booking.booking_code);
 
+    const ci1Key = randomUUID();
     const ci1 = await cashier.rpc('checkin_booking', {
-      p_request_key: randomUUID(),
+      p_request_key: ci1Key,
       p_qr_token: b1.booking.qr_token,
     });
     expect(ci1.error).toBeNull();
     expect(ci1.data.duplicate).toBe(false);
     expect(ci1.data.job.status).toBe('waiting');
+
+    // Reusing ci1's request_key for a different booking (b2) is rejected with IDEMPOTENCY_MISMATCH
+    const ciMismatch = await cashier.rpc('checkin_booking', {
+      p_request_key: ci1Key,
+      p_booking_code: b2.booking.booking_code,
+    });
+    expect(ciMismatch.error).not.toBeNull();
+    expect(ciMismatch.error.message).toContain('IDEMPOTENCY_MISMATCH');
 
     // TC-012A: Repeated QR scan (new request_key) returns existing job without creating duplicate
     const ciRepeat = await cashier.rpc('checkin_booking', {
@@ -194,5 +203,11 @@ describe('TC-010, TC-011, TC-012: QR Check-In, Walk-In Gap Guard, and Assignment
     });
     expect(asgReassign.error).toBeNull();
     expect(asgReassign.data.reassigned).toBe(true);
+
+    // Released attendant (att1) loses RLS read access to the reassigned job; active attendant (att2) sees it
+    const { data: att1Jobs } = await att1.from('jobs').select('job_id').eq('job_id', ci1.data.job.job_id);
+    expect(att1Jobs).toEqual([]);
+    const { data: att2Jobs } = await att2.from('jobs').select('job_id').eq('job_id', ci1.data.job.job_id);
+    expect(att2Jobs).toHaveLength(1);
   });
 });

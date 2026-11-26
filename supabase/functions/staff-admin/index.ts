@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { loadActiveAccount, resolveUserClient } from '../_shared/auth.ts';
 import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
 
 const ALLOWED_STAFF_ROLES = new Set(['owner', 'cashier', 'attendant']);
@@ -25,26 +26,12 @@ Deno.serve(async (req) => {
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const authHeader = req.headers.get('Authorization') ?? '';
 
-    if (!authHeader.startsWith('Bearer ')) {
-      return jsonResponse({ error: 'Missing Authorization header' }, 401);
-    }
-
-    const userClient = createClient(supabaseUrl, anonKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
-    const { data: userData, error: userErr } = await userClient.auth.getUser();
-    if (userErr || !userData?.user) {
-      return jsonResponse({ error: 'Invalid or expired session' }, 401);
-    }
+    const auth = await resolveUserClient(supabaseUrl, anonKey, authHeader);
+    if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
 
     const admin = createClient(supabaseUrl, serviceRoleKey);
-    const { data: callerAccount, error: callerErr } = await admin
-      .from('accounts')
-      .select('account_id, role, is_active')
-      .eq('account_id', userData.user.id)
-      .single();
-
-    if (callerErr || !callerAccount || !callerAccount.is_active || callerAccount.role !== 'owner') {
+    const callerAccount = await loadActiveAccount(admin, auth.userId);
+    if (!callerAccount || callerAccount.role !== 'owner') {
       return jsonResponse({ error: 'Owner privilege required' }, 403);
     }
 
@@ -87,14 +74,18 @@ Deno.serve(async (req) => {
         return jsonResponse({ error: createErr?.message ?? 'Failed to create staff auth user' }, 400);
       }
 
-      await admin
+      const { error: acctErr } = await admin
         .from('accounts')
         .upsert(
           { account_id: created.user.id, display_name: displayName, role, is_active: true },
           { onConflict: 'account_id' },
         );
+      if (acctErr) {
+        await admin.auth.admin.deleteUser(created.user.id);
+        return jsonResponse({ error: acctErr.message }, 500);
+      }
 
-      await admin.from('audit_log').insert({
+      const { error: auditErr } = await admin.from('audit_log').insert({
         actor_id: callerAccount.account_id,
         entity_table: 'accounts',
         entity_key: created.user.id,
@@ -102,6 +93,7 @@ Deno.serve(async (req) => {
         reason,
         changes: { email, display_name: displayName, role, is_active: true },
       });
+      if (auditErr) return jsonResponse({ error: auditErr.message }, 500);
 
       return jsonResponse({ account_id: created.user.id, email, display_name: displayName, role, is_active: true }, 201);
     }
@@ -123,19 +115,25 @@ Deno.serve(async (req) => {
         .single();
       if (!before) return jsonResponse({ error: 'Account not found' }, 404);
 
+      const { error: authErr } = await admin.auth.admin.updateUserById(targetId, {
+        app_metadata: { sukiwash_staff_role: role, skip_customer_profile: 'true' },
+      });
+      if (authErr) return jsonResponse({ error: authErr.message }, 400);
+
       const { data: updated, error: updErr } = await admin
         .from('accounts')
         .update({ role })
         .eq('account_id', targetId)
         .select()
         .single();
-      if (updErr) return jsonResponse({ error: updErr.message }, 400);
+      if (updErr) {
+        await admin.auth.admin.updateUserById(targetId, {
+          app_metadata: { sukiwash_staff_role: before.role, skip_customer_profile: 'true' },
+        });
+        return jsonResponse({ error: updErr.message }, 400);
+      }
 
-      await admin.auth.admin.updateUserById(targetId, {
-        app_metadata: { sukiwash_staff_role: role, skip_customer_profile: 'true' },
-      });
-
-      await admin.from('audit_log').insert({
+      const { error: auditErr } = await admin.from('audit_log').insert({
         actor_id: callerAccount.account_id,
         entity_table: 'accounts',
         entity_key: targetId,
@@ -143,6 +141,7 @@ Deno.serve(async (req) => {
         reason,
         changes: { before_role: before.role, after_role: role },
       });
+      if (auditErr) return jsonResponse({ error: auditErr.message }, 500);
 
       return jsonResponse({ account: updated });
     }
@@ -162,15 +161,25 @@ Deno.serve(async (req) => {
         .single();
       if (!before) return jsonResponse({ error: 'Account not found' }, 404);
 
+      const { error: authErr } = await admin.auth.admin.updateUserById(targetId, {
+        ban_duration: isActive ? 'none' : '876000h',
+      });
+      if (authErr) return jsonResponse({ error: authErr.message }, 400);
+
       const { data: updated, error: updErr } = await admin
         .from('accounts')
         .update({ is_active: isActive })
         .eq('account_id', targetId)
         .select()
         .single();
-      if (updErr) return jsonResponse({ error: updErr.message }, 400);
+      if (updErr) {
+        await admin.auth.admin.updateUserById(targetId, {
+          ban_duration: before.is_active ? 'none' : '876000h',
+        });
+        return jsonResponse({ error: updErr.message }, 400);
+      }
 
-      await admin.from('audit_log').insert({
+      const { error: auditErr } = await admin.from('audit_log').insert({
         actor_id: callerAccount.account_id,
         entity_table: 'accounts',
         entity_key: targetId,
@@ -178,6 +187,7 @@ Deno.serve(async (req) => {
         reason,
         changes: { before_is_active: before.is_active, after_is_active: isActive },
       });
+      if (auditErr) return jsonResponse({ error: auditErr.message }, 500);
 
       return jsonResponse({ account: updated });
     }

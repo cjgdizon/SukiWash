@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { admin, createAnonClient, CREDS, signInAs, SUPABASE_ANON_KEY, SUPABASE_URL } from './_helpers.js';
+import { admin, createAnonClient, CREDS, postEdgeFunction, signInAs } from './_helpers.js';
 
 describe('TC-001, TC-002, TC-003: Auth, RBAC, RLS & staff-admin', () => {
   it('TC-001: authenticates all four protected roles and loads own account role', async () => {
@@ -72,70 +72,65 @@ describe('TC-001, TC-002, TC-003: Auth, RBAC, RLS & staff-admin', () => {
     const { session: cashierSession } = await signInAs(...CREDS.cashier);
     const { session: ownerSession } = await signInAs(...CREDS.owner);
 
-    const fnUrl = `${SUPABASE_URL}/functions/v1/staff-admin`;
-
     for (const s of [custSession, cashierSession]) {
-      const res = await fetch(fnUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${s.access_token}`,
-        },
-        body: JSON.stringify({
+      const res = await postEdgeFunction(
+        'staff-admin',
+        {
           action: 'create_staff',
           email: 'unauthorized.staff@sukiwash.test',
           password: 'TempPassword1',
           display_name: 'Bad Actor',
           role: 'cashier',
           reason: 'Escalation test',
-        }),
-      });
+        },
+        { Authorization: `Bearer ${s.access_token}` },
+      );
       expect(res.status).toBe(403);
     }
 
     const tempEmail = `temp.staff.${Date.now()}@sukiwash.test`;
-    const createRes = await fetch(fnUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${ownerSession.access_token}`,
-      },
-      body: JSON.stringify({
+    const createRes = await postEdgeFunction(
+      'staff-admin',
+      {
         action: 'create_staff',
         email: tempEmail,
         password: 'StaffUser2026',
         display_name: 'Temp Cashier',
         role: 'cashier',
         reason: 'Automated test staff creation',
-      }),
-    });
+      },
+      { Authorization: `Bearer ${ownerSession.access_token}` },
+    );
     const created = await createRes.json();
     expect(createRes.status).toBe(201);
     expect(created.role).toBe('cashier');
 
-    // Disable the temporary staff account and verify protected RPC rejects disabled user
-    const disableRes = await fetch(fnUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${ownerSession.access_token}`,
-      },
-      body: JSON.stringify({
+    // Sign in before disabling to verify existing JWTs are rejected by RPCs after disable
+    const { client: disabledStaff } = await signInAs(tempEmail, 'StaffUser2026');
+
+    // Disable the temporary staff account and verify protected RPC and fresh sign-in are rejected
+    const disableRes = await postEdgeFunction(
+      'staff-admin',
+      {
         action: 'set_active',
         account_id: created.account_id,
         is_active: false,
         reason: 'Automated test cleanup disable',
-      }),
-    });
+      },
+      { Authorization: `Bearer ${ownerSession.access_token}` },
+    );
     expect(disableRes.status).toBe(200);
 
-    const { client: disabledStaff } = await signInAs(tempEmail, 'StaffUser2026');
     const { error: disabledRpcErr } = await disabledStaff.rpc('get_cashier_daily_summary');
     expect(disabledRpcErr).not.toBeNull();
     expect(disabledRpcErr.message).toContain('FORBIDDEN');
+
+    const bannedAnon = createAnonClient();
+    const { error: bannedLoginErr } = await bannedAnon.auth.signInWithPassword({
+      email: tempEmail,
+      password: 'StaffUser2026',
+    });
+    expect(bannedLoginErr).not.toBeNull();
 
     const { data: auditRows } = await admin
       .from('audit_log')

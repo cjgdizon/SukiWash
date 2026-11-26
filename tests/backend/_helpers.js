@@ -79,6 +79,18 @@ export async function getCatalogContext() {
   };
 }
 
+export function postEdgeFunction(fnName, body, headers = {}) {
+  return fetch(`${SUPABASE_URL}/functions/v1/${fnName}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: SUPABASE_ANON_KEY,
+      ...headers,
+    },
+    body: JSON.stringify(body),
+  });
+}
+
 export async function releaseAllActiveAssignmentsAndTestAllocations(attendantIds = []) {
   const nowIso = new Date().toISOString();
   if (attendantIds.length > 0) {

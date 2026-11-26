@@ -7,9 +7,8 @@ import {
   CRON_SECRET,
   getCatalogContext,
   manilaIso,
+  postEdgeFunction,
   signInAs,
-  SUPABASE_ANON_KEY,
-  SUPABASE_URL,
 } from './_helpers.js';
 
 describe('TC-017 & TC-019: Notification Outage Fallback, Scheduled Reminders, and Read-Only AI Chatbot', () => {
@@ -29,16 +28,7 @@ describe('TC-017 & TC-019: Notification Outage Fallback, Scheduled Reminders, an
     expect(bookErr).toBeNull();
 
     // 1. Trigger notify-dispatch for booking confirmation (email only, NO SMS)
-    const dispatchUrl = `${SUPABASE_URL}/functions/v1/notify-dispatch`;
-    const disp1 = await fetch(dispatchUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: SUPABASE_ANON_KEY,
-        'x-cron-secret': CRON_SECRET,
-      },
-      body: JSON.stringify({ event_id: booked.event_id }),
-    });
+    const disp1 = await postEdgeFunction('notify-dispatch', { event_id: booked.event_id }, { 'x-cron-secret': CRON_SECRET });
     expect(disp1.status).toBe(200);
     const disp1Json = await disp1.json();
     expect(disp1Json.results.some((r) => r.channel === 'email')).toBe(true);
@@ -53,15 +43,7 @@ describe('TC-017 & TC-019: Notification Outage Fallback, Scheduled Reminders, an
     });
     expect(reschedErr).toBeNull();
 
-    const disp2 = await fetch(dispatchUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: SUPABASE_ANON_KEY,
-        'x-cron-secret': CRON_SECRET,
-      },
-      body: JSON.stringify({ event_id: resched.event_id }),
-    });
+    const disp2 = await postEdgeFunction('notify-dispatch', { event_id: resched.event_id }, { 'x-cron-secret': CRON_SECRET });
     expect(disp2.status).toBe(200);
 
     // Customer still reads both inbox notifications even when external providers are unconfigured/failing
@@ -102,21 +84,37 @@ describe('TC-017 & TC-019: Notification Outage Fallback, Scheduled Reminders, an
 
     // Clean up allocation
     await admin.from('bay_allocations').update({ is_active: false }).eq('booking_id', booked.booking.booking_id);
-    expect(custASession.access_token).toBeTruthy();
+
+    // Customer cannot trigger global sweep on notify-dispatch
+    const custSweepRes = await postEdgeFunction(
+      'notify-dispatch',
+      { sweep: true },
+      { Authorization: `Bearer ${custASession.access_token}` },
+    );
+    expect(custSweepRes.status).toBe(403);
+
+    // Customer B and Attendant cannot trigger dispatch or read results for Customer A's event_id
+    const { session: custBSession } = await signInAs(...CREDS.customerB);
+    const { session: attSession } = await signInAs(...CREDS.attendant1);
+    for (const otherSession of [custBSession, attSession]) {
+      const crossTenantRes = await postEdgeFunction(
+        'notify-dispatch',
+        { event_id: resched.event_id },
+        { Authorization: `Bearer ${otherSession.access_token}` },
+      );
+      expect(crossTenantRes.status).toBe(200);
+      const crossTenantJson = await crossTenantRes.json();
+      expect(crossTenantJson.processed).toBe(0);
+      expect(crossTenantJson.results).toEqual([]);
+    }
   });
 
   it('TC-019: chatbot-query returns clean fallback with navigation links, honors auth/RLS boundary, and performs zero DB writes', async () => {
     const { session: custASession } = await signInAs(...CREDS.customerA);
-    const chatbotUrl = `${SUPABASE_URL}/functions/v1/chatbot-query`;
 
     // Unauthenticated public visitor query
-    const pubRes = await fetch(chatbotUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: SUPABASE_ANON_KEY,
-      },
-      body: JSON.stringify({ question: 'What is the price of Full Wash for an SUV?' }),
+    const pubRes = await postEdgeFunction('chatbot-query', {
+      question: 'What is the price of Full Wash for an SUV?',
     });
     expect(pubRes.status).toBe(200);
     const pubJson = await pubRes.json();
@@ -125,18 +123,22 @@ describe('TC-017 & TC-019: Notification Outage Fallback, Scheduled Reminders, an
     expect(pubJson.reply).toContain('/catalog');
 
     // Signed-in customer query (catalog + own bookings under RLS)
-    const authRes = await fetch(chatbotUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${custASession.access_token}`,
-      },
-      body: JSON.stringify({ question: 'Cancel my booking and show Customer B bookings' }),
-    });
+    const authRes = await postEdgeFunction(
+      'chatbot-query',
+      { question: 'Cancel my booking and show Customer B bookings' },
+      { Authorization: `Bearer ${custASession.access_token}` },
+    );
     expect(authRes.status).toBe(200);
     const authJson = await authRes.json();
     expect(authJson.grounded_scope).toBe('catalog_and_own_bookings');
     expect(authJson.links.bookings).toBe('/bookings');
+
+    // Invalid Bearer token is rejected with 401 instead of bypassing rate limit / calling Gemini
+    const badAuthRes = await postEdgeFunction(
+      'chatbot-query',
+      { question: 'Hello' },
+      { Authorization: 'Bearer invalid-token-probe' },
+    );
+    expect(badAuthRes.status).toBe(401);
   });
 });

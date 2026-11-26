@@ -37,7 +37,7 @@ npx supabase secrets set RESEND_API_KEY="re_..."
 npx supabase secrets set RESEND_FROM_EMAIL="SukiWash <noreply@yourdomain.com>"
 npx supabase secrets set IPROG_SMS_API_TOKEN="<your-iprog-token>"
 npx supabase secrets set GEMINI_API_KEY="<your-gemini-api-key>"
-npx supabase secrets set GEMINI_MODEL="gemini-2.5-flash"
+npx supabase secrets set GEMINI_MODEL="gemini-3.5-flash-lite"
 ```
 
 To enable `pg_cron` automated HTTP dispatch to `notify-dispatch` every minute, store the dispatch URL and `CRON_SECRET` in Supabase Vault:

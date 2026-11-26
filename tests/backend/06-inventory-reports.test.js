@@ -70,6 +70,7 @@ describe('TC-016 & TC-018: Inventory Ledger, Negative Balance Protection, and Re
     expect(overDeduct.error.message).toContain('INSUFFICIENT_STOCK');
 
     // TC-016B: Deduct down to reorder_level (4.0 L) -> triggers is_low_stock = true
+    let ownerMovementKey = null;
     const deductToThreshold = Number((currentOnHand - 4.0).toFixed(3));
     if (deductToThreshold > 0) {
       const usageOk = await att1.rpc('record_stock_movement', {
@@ -84,16 +85,63 @@ describe('TC-016 & TC-018: Inventory Ledger, Negative Balance Protection, and Re
       expect(usageOk.data.is_low_stock).toBe(true);
 
       // Owner restocks back up to 4.5 L via receipt movement so staging remains clean
+      ownerMovementKey = randomUUID();
       const restockOk = await owner.rpc('record_stock_movement', {
         p_item_id: shampoo.item_id,
         p_kind: 'receipt',
         p_quantity: deductToThreshold,
-        p_request_key: randomUUID(),
+        p_request_key: ownerMovementKey,
         p_reason: 'TC-016 restock after verification',
       });
       expect(restockOk.error).toBeNull();
       expect(Number(restockOk.data.on_hand)).toBe(currentOnHand);
+    } else {
+      ownerMovementKey = randomUUID();
+      await owner.rpc('record_stock_movement', {
+        p_item_id: shampoo.item_id,
+        p_kind: 'receipt',
+        p_quantity: 0.1,
+        p_request_key: ownerMovementKey,
+        p_reason: 'TC-016 owner replay key fixture',
+      });
+      await owner.rpc('record_stock_movement', {
+        p_item_id: shampoo.item_id,
+        p_kind: 'adjust_out',
+        p_quantity: 0.1,
+        p_request_key: randomUUID(),
+        p_reason: 'TC-016 owner replay key fixture cleanup',
+      });
     }
+
+    // Attendant cannot replay an owner's stock movement request_key
+    const replayOwnerKey = await att1.rpc('record_stock_movement', {
+      p_item_id: shampoo.item_id,
+      p_kind: 'usage',
+      p_quantity: 0.1,
+      p_request_key: ownerMovementKey,
+      p_job_id: jobId,
+    });
+    expect(replayOwnerKey.error).not.toBeNull();
+    expect(replayOwnerKey.error.message).toContain('FORBIDDEN');
+
+    // Internal _attendant_has_active_job helper is not executable by client roles
+    const probeOracle = await custA.rpc('_attendant_has_active_job', {
+      p_job_id: jobId,
+      p_attendant_id: att1User.id,
+    });
+    expect(probeOracle.error).not.toBeNull();
+
+    // Release assignment and verify released attendant cannot log further usage on that job
+    await releaseAllActiveAssignmentsAndTestAllocations([att1User.id]);
+    const postReleaseUsage = await att1.rpc('record_stock_movement', {
+      p_item_id: shampoo.item_id,
+      p_kind: 'usage',
+      p_quantity: 0.1,
+      p_request_key: randomUUID(),
+      p_job_id: jobId,
+    });
+    expect(postReleaseUsage.error).not.toBeNull();
+    expect(postReleaseUsage.error.message).toContain('FORBIDDEN');
 
     // Release test bay & assignment cleanly
     await admin.from('bay_allocations').update({ is_active: false }).eq('booking_id', b.booking.booking_id);

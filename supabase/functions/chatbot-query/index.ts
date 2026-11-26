@@ -1,14 +1,27 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { resolveUserClient } from '../_shared/auth.ts';
 import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
 import { buildGeminiRequestBody, CHATBOT_FALLBACK_REPLY } from '../_shared/providers.ts';
+import { resolveRateLimitKey } from '../_shared/request.ts';
 
 const LLM_TIMEOUT_MS = 4200;
 const RATE_WINDOW_MS = 60_000;
 const RATE_MAX_REQUESTS = 20;
+const RATE_MAX_BUCKETS = 1000;
+const CHATBOT_LINKS = { catalog: '/catalog', bookings: '/bookings' } as const;
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
 
 function checkRateLimit(key: string): boolean {
   const now = Date.now();
+  if (rateBuckets.size >= RATE_MAX_BUCKETS) {
+    for (const [k, v] of rateBuckets) {
+      if (now > v.resetAt) rateBuckets.delete(k);
+    }
+    if (rateBuckets.size >= RATE_MAX_BUCKETS) {
+      const oldestKey = rateBuckets.keys().next().value;
+      if (oldestKey !== undefined) rateBuckets.delete(oldestKey);
+    }
+  }
   const entry = rateBuckets.get(key);
   if (!entry || now > entry.resetAt) {
     rateBuckets.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
@@ -19,6 +32,20 @@ function checkRateLimit(key: string): boolean {
   return true;
 }
 
+function groundedScopeFor(userId: string | null) {
+  return userId ? 'catalog_and_own_bookings' : 'public_catalog_only';
+}
+
+function fallbackResponse(reason: string, signedInUserId: string | null) {
+  return jsonResponse({
+    reply: CHATBOT_FALLBACK_REPLY,
+    fallback: true,
+    reason,
+    grounded_scope: groundedScopeFor(signedInUserId),
+    links: CHATBOT_LINKS,
+  });
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -27,6 +54,7 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: 'Method not allowed' }, 405);
   }
 
+  let signedInUserId: string | null = null;
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
@@ -38,20 +66,20 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: 'Question must be between 1 and 500 characters.' }, 400);
     }
 
-    const callerRateKey = authHeader || req.headers.get('x-forwarded-for') || 'anonymous';
-    if (!checkRateLimit(callerRateKey)) {
-      return jsonResponse({ error: 'Rate limit exceeded. Please try again in a minute.' }, 429);
+    // Strictly anon-key client forwarding caller JWT so PostgreSQL RLS isolates all reads; zero service-role key!
+    let client;
+    if (authHeader) {
+      const auth = await resolveUserClient(supabaseUrl, anonKey, authHeader);
+      if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
+      signedInUserId = auth.userId;
+      client = auth.client;
+    } else {
+      client = createClient(supabaseUrl, anonKey);
     }
 
-    // Strictly anon-key client forwarding caller JWT so PostgreSQL RLS isolates all reads; zero service-role key!
-    const client = createClient(supabaseUrl, anonKey, authHeader
-      ? { global: { headers: { Authorization: authHeader } } }
-      : undefined);
-
-    let signedInUserId: string | null = null;
-    if (authHeader.startsWith('Bearer ')) {
-      const { data: userData } = await client.auth.getUser();
-      signedInUserId = userData?.user?.id ?? null;
+    const callerRateKey = resolveRateLimitKey(signedInUserId, req.headers);
+    if (!checkRateLimit(callerRateKey)) {
+      return jsonResponse({ error: 'Rate limit exceeded. Please try again in a minute.' }, 429);
     }
 
     const [settingsRes, hoursRes, baysRes, vehicleTypesRes, servicesRes, pricesRes] = await Promise.all([
@@ -136,16 +164,10 @@ Deno.serve(async (req) => {
     }
 
     const geminiApiKey = Deno.env.get('GEMINI_API_KEY') ?? '';
-    const geminiModel = Deno.env.get('GEMINI_MODEL') ?? 'gemini-2.5-flash';
+    const geminiModel = Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite';
 
     if (!geminiApiKey) {
-      return jsonResponse({
-        reply: CHATBOT_FALLBACK_REPLY,
-        fallback: true,
-        reason: 'GEMINI_API_KEY_UNSET',
-        grounded_scope: signedInUserId ? 'catalog_and_own_bookings' : 'public_catalog_only',
-        links: { catalog: '/catalog', bookings: '/bookings' },
-      });
+      return fallbackResponse('GEMINI_API_KEY_UNSET', signedInUserId);
     }
 
     const ctrl = new AbortController();
@@ -170,13 +192,7 @@ Deno.serve(async (req) => {
       });
 
       if (!llmRes.ok) {
-        return jsonResponse({
-          reply: CHATBOT_FALLBACK_REPLY,
-          fallback: true,
-          reason: `LLM_HTTP_${llmRes.status}`,
-          grounded_scope: signedInUserId ? 'catalog_and_own_bookings' : 'public_catalog_only',
-          links: { catalog: '/catalog', bookings: '/bookings' },
-        });
+        return fallbackResponse(`LLM_HTTP_${llmRes.status}`, signedInUserId);
       }
 
       const llmJson = await llmRes.json();
@@ -186,38 +202,21 @@ Deno.serve(async (req) => {
         .trim();
 
       if (!text) {
-        return jsonResponse({
-          reply: CHATBOT_FALLBACK_REPLY,
-          fallback: true,
-          reason: 'EMPTY_LLM_REPLY',
-          grounded_scope: signedInUserId ? 'catalog_and_own_bookings' : 'public_catalog_only',
-          links: { catalog: '/catalog', bookings: '/bookings' },
-        });
+        return fallbackResponse('EMPTY_LLM_REPLY', signedInUserId);
       }
 
       return jsonResponse({
         reply: text,
         fallback: false,
-        grounded_scope: signedInUserId ? 'catalog_and_own_bookings' : 'public_catalog_only',
-        links: { catalog: '/catalog', bookings: '/bookings' },
+        grounded_scope: groundedScopeFor(signedInUserId),
+        links: CHATBOT_LINKS,
       });
     } catch {
-      return jsonResponse({
-        reply: CHATBOT_FALLBACK_REPLY,
-        fallback: true,
-        reason: 'LLM_TIMEOUT_OR_NETWORK_ERROR',
-        grounded_scope: signedInUserId ? 'catalog_and_own_bookings' : 'public_catalog_only',
-        links: { catalog: '/catalog', bookings: '/bookings' },
-      });
+      return fallbackResponse('LLM_TIMEOUT_OR_NETWORK_ERROR', signedInUserId);
     } finally {
       clearTimeout(timer);
     }
   } catch (err) {
-    return jsonResponse({
-      reply: CHATBOT_FALLBACK_REPLY,
-      fallback: true,
-      error: err instanceof Error ? err.message : 'Internal error',
-      links: { catalog: '/catalog', bookings: '/bookings' },
-    });
+    return fallbackResponse(err instanceof Error ? err.message : 'Internal error', signedInUserId);
   }
 });

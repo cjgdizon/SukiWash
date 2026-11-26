@@ -7,6 +7,7 @@ import {
   normalizePhPhoneNumber,
   shouldSendSmsForEvent,
 } from '../../supabase/functions/_shared/providers.ts';
+import { resolveRateLimitKey, timingSafeEqual } from '../../supabase/functions/_shared/request.ts';
 
 describe('External notification and LLM provider helpers', () => {
   it('enables selective SMS only for rescheduled, cancelled, and ready_for_pickup', () => {
@@ -75,5 +76,25 @@ describe('External notification and LLM provider helpers', () => {
     expect(userText).toContain('How much is Full Wash for SUV?');
     expect(CHATBOT_FALLBACK_REPLY).toContain('/catalog');
     expect(CHATBOT_FALLBACK_REPLY).toContain('/bookings');
+  });
+
+  it('compares secrets in constant time and derives rate-limit keys from verified user or trusted IP', () => {
+    expect(timingSafeEqual('secret-abc', 'secret-abc')).toBe(true);
+    expect(timingSafeEqual('secret-abc', 'secret-abd')).toBe(false);
+    expect(timingSafeEqual('short', 'longer-secret')).toBe(false);
+
+    const spoofedHeaders = new Headers({
+      Authorization: 'Bearer arbitrary-1',
+      'x-forwarded-for': '1.1.1.1, 203.0.113.5',
+    });
+    expect(resolveRateLimitKey('user-123', spoofedHeaders)).toBe('user:user-123');
+    expect(resolveRateLimitKey(null, spoofedHeaders)).toBe('ip:203.0.113.5');
+
+    const cfHeaders = new Headers({
+      'cf-connecting-ip': '198.51.100.9',
+      'x-forwarded-for': '1.1.1.1',
+    });
+    expect(resolveRateLimitKey(null, cfHeaders)).toBe('ip:198.51.100.9');
+    expect(resolveRateLimitKey(null, new Headers())).toBe('ip:anonymous');
   });
 });
