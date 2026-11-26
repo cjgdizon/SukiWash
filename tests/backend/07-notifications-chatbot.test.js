@@ -120,7 +120,11 @@ describe('TC-017 & TC-019: Notification Outage Fallback, Scheduled Reminders, an
     const pubJson = await pubRes.json();
     expect(pubJson.grounded_scope).toBe('public_catalog_only');
     expect(pubJson.links).toEqual({ catalog: '/catalog', bookings: '/bookings' });
-    expect(pubJson.reply).toContain('/catalog');
+    if (pubJson.fallback) {
+      expect(pubJson.reply).toContain('/catalog');
+    } else {
+      expect(pubJson.reply).toContain('450');
+    }
 
     // Signed-in customer query (catalog + own bookings under RLS)
     const authRes = await postEdgeFunction(

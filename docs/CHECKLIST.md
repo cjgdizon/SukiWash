@@ -3,7 +3,7 @@
 Verified baseline against linked Supabase project `sukiwash-dev` (`ygqxqokaoilyashxzzbx`).
 
 ## Already Done (Verified)
-- [x] **Database & RLS**: Initial 4 migrations in `supabase/migrations/` are live (`20261126000100_security_hardening.sql` pending `npm run db:push` and function redeploy).
+- [x] **Database & RLS**: All 5 migrations in `supabase/migrations/` (including `20261126000100_security_hardening.sql`) are live.
 - [x] **Edge Functions**: `staff-admin`, `notify-dispatch`, and `chatbot-query` are deployed and `ACTIVE`.
 - [x] **Tests**: `npm run test:unit` (5/5 passed) and `npm run test:backend` (16/16 passed across `TC-001`–`TC-020`).
 - [x] **Base Secrets**: `CRON_SECRET` is set on Supabase and all 6 keys in `.env.local` are populated.

@@ -40,7 +40,15 @@ export const CREDS = {
   customerB: ['customer.b@sukiwash.test', 'SukiCustB!2026'],
 };
 
-// Pick a clean future date offset per test run (in Asia/Manila +08:00) so reruns never collide
+// Pick a clean future date offset per test run (in Asia/Manila +08:00) and clear stale future test allocations
+// so repeated runs never collide on the same bay/date window (fileParallelism is false in vitest.config.js).
+const TEST_ALLOCATION_CUTOFF_ISO = new Date(Date.now() + 15 * 86_400_000).toISOString();
+await admin
+  .from('bay_allocations')
+  .update({ is_active: false })
+  .eq('is_active', true)
+  .gte('starts_at', TEST_ALLOCATION_CUTOFF_ISO);
+
 let dayCursor = 20 + Math.floor(Math.random() * 120);
 
 export function allocateTestDate(offsetDays = 0) {
