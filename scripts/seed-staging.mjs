@@ -154,8 +154,8 @@ async function seedShopAndCatalog() {
 
   const hoursRows = [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({
     weekday,
-    opens_at: '08:00:00',
-    closes_at: '18:00:00',
+    opens_at: '07:00:00',
+    closes_at: '19:00:00',
     is_closed: false,
   }));
   const { error: hoursErr } = await admin.from('operating_hours').upsert(hoursRows, { onConflict: 'weekday' });
@@ -237,10 +237,14 @@ async function seedShopAndCatalog() {
     if (spErr) throw spErr;
   }
 
-  for (const name of ['Cash', 'GCash', 'Bank Transfer']) {
+  for (const name of ['Cash', 'QR Ph (GCash / Maya)']) {
     const { error } = await admin.from('payment_methods').upsert({ name, is_active: true }, { onConflict: 'name' });
     if (error) throw error;
   }
+  await admin
+    .from('payment_methods')
+    .update({ is_active: false })
+    .in('name', ['Bank Transfer', 'GCash']);
 
   return vtByName;
 }
@@ -290,8 +294,29 @@ async function seedStockLedger(ownerId) {
       name: 'Carnauba Wash Shampoo',
       unit: 'Liters',
       reorder_level: 4.0,
-      openingQty: 4.5,
+      openingQty: 12.0,
       requestKey: '11111111-1111-4111-8111-111111111101',
+    },
+    {
+      name: 'Snow Foam Pre-Wash',
+      unit: 'Liters',
+      reorder_level: 2.5,
+      openingQty: 10.0,
+      requestKey: '11111111-1111-4111-8111-111111111105',
+    },
+    {
+      name: 'Wheel & Rim Degreaser',
+      unit: 'Liters',
+      reorder_level: 1.5,
+      openingQty: 6.0,
+      requestKey: '11111111-1111-4111-8111-111111111106',
+    },
+    {
+      name: 'Engine Bay Degreaser',
+      unit: 'Liters',
+      reorder_level: 1.5,
+      openingQty: 5.0,
+      requestKey: '11111111-1111-4111-8111-111111111107',
     },
     {
       name: 'Tire Black Gel',
@@ -301,6 +326,20 @@ async function seedStockLedger(ownerId) {
       requestKey: '11111111-1111-4111-8111-111111111102',
     },
     {
+      name: 'Carnauba Spray Wax',
+      unit: 'Liters',
+      reorder_level: 1.5,
+      openingQty: 6.0,
+      requestKey: '11111111-1111-4111-8111-111111111108',
+    },
+    {
+      name: 'Glass Cleaner & Water Repellent',
+      unit: 'Liters',
+      reorder_level: 1.5,
+      openingQty: 5.0,
+      requestKey: '11111111-1111-4111-8111-111111111109',
+    },
+    {
       name: 'Interior Sanitizer',
       unit: 'Liters',
       reorder_level: 2.0,
@@ -308,10 +347,17 @@ async function seedStockLedger(ownerId) {
       requestKey: '11111111-1111-4111-8111-111111111103',
     },
     {
+      name: 'Dashboard & Trim Protectant',
+      unit: 'Liters',
+      reorder_level: 1.5,
+      openingQty: 5.0,
+      requestKey: '11111111-1111-4111-8111-111111111110',
+    },
+    {
       name: 'Microfiber Towels',
       unit: 'pcs',
       reorder_level: 10,
-      openingQty: 28,
+      openingQty: 30,
       requestKey: '11111111-1111-4111-8111-111111111104',
     },
   ];

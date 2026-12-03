@@ -2,6 +2,7 @@
 // Zero framework dependencies so both Deno Edge Functions and Vitest unit tests import this directly.
 
 export const SMS_ELIGIBLE_EVENT_TYPES = new Set([
+  'confirmed',
   'rescheduled',
   'cancelled',
   'ready_for_pickup',
