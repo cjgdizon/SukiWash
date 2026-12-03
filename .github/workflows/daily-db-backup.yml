@@ -1,0 +1,31 @@
+name: Daily Supabase Backup
+
+on:
+  schedule:
+    - cron: '0 18 * * *' # 02:00 AM Asia/Manila
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Run pg_dump
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "SUPABASE_DB_URL secret is not set" >&2
+            exit 1
+          fi
+          mkdir -p backups
+          pg_dump --format=custom --no-owner --no-privileges "$SUPABASE_DB_URL" -f "backups/sukiwash_$(date -u +%Y%m%d).dump"
+
+      - name: Upload backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sukiwash-db-backup-${{ github.run_id }}
+          path: backups/*.dump
+          retention-days: 30
