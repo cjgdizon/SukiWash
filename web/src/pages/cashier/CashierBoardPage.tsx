@@ -835,7 +835,7 @@ export function CashierBoardPage() {
     >
       {view === 'supplies' ? (
         /* DEDICATED CASHIER SUPPLIES INVENTORY VIEW */
-        <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 space-y-6">
+        <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 space-y-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div className="space-y-1">
               <h1 className="font-display text-[28px] font-medium tracking-[-0.02em] text-ink">
@@ -993,10 +993,10 @@ export function CashierBoardPage() {
               )}
             </aside>
           </div>
-        </div>
+        </main>
       ) : (
         /* MAIN CASHIER TODAY BOARD */
-        <div className="mx-auto max-w-[1520px] px-4 py-6 sm:px-6">
+        <main className="mx-auto max-w-[1520px] px-4 py-6 sm:px-6">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
             {/* Left: Spacious pipeline filter + wide visit sections */}
             <div className="lg:col-span-8 space-y-6">
@@ -1012,7 +1012,10 @@ export function CashierBoardPage() {
                   return (
                     <button
                       type="button"
-                      onClick={() => setStageFilter('all_active')}
+                      onClick={() => {
+                        if (stageFilter !== 'all_active') setSelected(null);
+                        setStageFilter('all_active');
+                      }}
                       className={cn(
                         'rounded-[12px] border px-3.5 py-3 text-left transition-[border-color,background-color] duration-150 cursor-pointer',
                         isAllActive
@@ -1038,7 +1041,10 @@ export function CashierBoardPage() {
                     <button
                       key={lane.key}
                       type="button"
-                      onClick={() => setStageFilter(lane.key)}
+                      onClick={() => {
+                        if (stageFilter !== lane.key) setSelected(null);
+                        setStageFilter(lane.key);
+                      }}
                       className={cn(
                         'rounded-[12px] border px-3.5 py-3 text-left transition-[border-color,background-color] duration-150 cursor-pointer',
                         isActive
@@ -1752,7 +1758,7 @@ export function CashierBoardPage() {
               </div>
             </aside>
           </div>
-        </div>
+        </main>
       )}
 
       {/* QR / Code Check-in Modal */}

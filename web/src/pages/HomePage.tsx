@@ -21,7 +21,6 @@ const WASH_STANDARDS = [
   'Microfiber hand dry',
   'Cash and QR Ph counter payment',
   'Email and SMS pickup alerts',
-  'Open daily 7:00 AM to 7:00 PM',
 ];
 
 const HOW_IT_WORKS = [
@@ -184,7 +183,7 @@ export function HomePage() {
       <div className="border-b border-hairline bg-surface/75 py-3">
         <div className="mx-auto max-w-[1440px]">
           <Marquee durationSeconds={40}>
-            {WASH_STANDARDS.map((item) => (
+            {[...WASH_STANDARDS, `Open daily ${hoursSummary}`].map((item) => (
               <span
                 key={item}
                 className="inline-flex items-center gap-2.5 text-[13px] font-medium text-ink-secondary whitespace-nowrap"

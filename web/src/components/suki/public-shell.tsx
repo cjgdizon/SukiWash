@@ -246,7 +246,7 @@ export function PublicShell({ children, hideChatbot = false }: PublicShellProps)
       <div className="flex-1">{children}</div>
 
       <footer className="border-t border-hairline bg-page">
-        <div className="mx-auto flex max-w-[1440px] flex-col gap-3 px-5 py-6 text-[13px] text-ink-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-3 px-5 py-6 pb-20 text-[13px] text-ink-muted sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:pb-6 sm:pr-24">
           <div className="flex items-center gap-3">
             <BrandMark />
           </div>
