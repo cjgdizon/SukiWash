@@ -39,6 +39,6 @@ Verified baseline against linked Supabase project (`ygqxqokaoilyashxzzbx` / `suk
   - Reconciled reports & owner-only staff ratings (`get_owner_report`)
 
 ### 3. Release & Ops (`docs/BACKEND_SETUP.md`)
-- [ ] Complete end-to-end UI walkthrough across all 4 roles (Customer, Cashier, Attendant, Owner).
+- [x] Complete end-to-end UI walkthrough across all 4 roles (Customer, Cashier, Attendant, Owner).
 - [ ] Replace placeholder QR Ph payment code and configure real shop hours, bays, services, and prices before launch.
 - [ ] Configure daily `pg_dump` backups and verify one `pg_restore` into an isolated staging DB.
