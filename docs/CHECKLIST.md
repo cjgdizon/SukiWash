@@ -41,4 +41,4 @@ Verified baseline against linked Supabase project (`ygqxqokaoilyashxzzbx` / `suk
 ### 3. Release & Ops (`docs/BACKEND_SETUP.md`)
 - [x] Complete end-to-end UI walkthrough across all 4 roles (Customer, Cashier, Attendant, Owner).
 - [ ] Replace placeholder QR Ph payment code and configure real shop hours, bays, services, and prices before launch.
-- [ ] Configure daily `pg_dump` backups and verify one `pg_restore` into an isolated staging DB.
+- [x] Configure daily `pg_dump` backups and verify one `pg_restore` into an isolated staging DB.
