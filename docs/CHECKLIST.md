@@ -7,14 +7,14 @@ Verified baseline against linked Supabase project (`ygqxqokaoilyashxzzbx` / `suk
 - [x] **Edge Functions**: `staff-admin`, `notify-dispatch`, and `chatbot-query` are deployed and `ACTIVE` (`verify_jwt: false`).
 - [x] **Vercel Deployment**: `web/` is deployed to production at `https://sukiwash.vercel.app` (project `sukiwash`) with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` configured.
 - [x] **Tests**: `npm run test:unit` (6/6 passed), `npm run test:backend` (16/16 passed across `TC-001`–`TC-020`), and `npm --prefix web run build` (0 errors, 0 service keys in client bundle).
-- [x] **Base Secrets & Cron**: `CRON_SECRET`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `GEMINI_API_KEY`, and `GEMINI_MODEL` are set on Supabase `ygqxqokaoilyashxzzbx`; Vault holds `sukiwash_notify_dispatch_url` and `sukiwash_cron_secret`, and `pg_cron` hits `notify-dispatch` every minute (verified HTTP 200 in `net._http_response`).
+- [x] **Base Secrets & Cron**: `CRON_SECRET`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `IPROG_SMS_API_TOKEN`, `GEMINI_API_KEY`, and `GEMINI_MODEL` are set on Supabase `ygqxqokaoilyashxzzbx`; Vault holds `sukiwash_notify_dispatch_url` and `sukiwash_cron_secret`, and `pg_cron` hits `notify-dispatch` every minute (verified HTTP 200 in `net._http_response`).
 
 ---
 
 ## Remaining Tasks
 
 ### 1. Live Provider Wiring (Backend)
-- [ ] Set `IPROG_SMS_API_TOKEN` on Supabase project `ygqxqokaoilyashxzzbx` (`RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `GEMINI_API_KEY`, and `GEMINI_MODEL` are already set).
+- [x] Set `IPROG_SMS_API_TOKEN` on Supabase project `ygqxqokaoilyashxzzbx` (`RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `GEMINI_API_KEY`, and `GEMINI_MODEL` are already set).
 - [x] Add `sukiwash_notify_dispatch_url` and `sukiwash_cron_secret` to Supabase Vault so `pg_cron` (`20261125000400_cron_reminders.sql`) triggers `notify-dispatch` every minute (verified HTTP 200).
 
 ### 2. Frontend Application (`web/`)
