@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { DotPattern } from '@/components/ui/dot-pattern';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PasswordInput } from '@/components/ui/password-input';
 import { roleHomePath, useAuth } from '@/lib/auth';
 import { formatRpcError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
@@ -119,9 +120,8 @@ export function LoginPage() {
                     Forgot password?
                   </button>
                 </div>
-                <Input
+                <PasswordInput
                   id="login-password"
-                  type="password"
                   autoComplete="current-password"
                   required
                   value={password}

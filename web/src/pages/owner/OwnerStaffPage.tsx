@@ -4,6 +4,7 @@ import { Loader2, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PasswordInput } from '@/components/ui/password-input';
 import { useToast } from '@/components/ui/toast';
 import { callStaffAdmin, requireSupabase } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -146,9 +147,8 @@ export function OwnerStaffPage() {
 
             <div className="space-y-1.5">
               <Label htmlFor="st-pass">Initial password (8+ chars, letters and numbers)</Label>
-              <Input
+              <PasswordInput
                 id="st-pass"
-                type="password"
                 required
                 minLength={8}
                 value={password}

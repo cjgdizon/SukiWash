@@ -4,8 +4,8 @@ import { Loader2 } from 'lucide-react';
 import { PublicShell } from '@/components/suki/public-shell';
 import { Button } from '@/components/ui/button';
 import { DotPattern } from '@/components/ui/dot-pattern';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PasswordInput } from '@/components/ui/password-input';
 import { useAuth } from '@/lib/auth';
 import { formatRpcError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
@@ -145,9 +145,8 @@ export function ResetPasswordPage() {
 
                 <div className="space-y-1.5">
                   <Label htmlFor="reset-password">New password</Label>
-                  <Input
+                  <PasswordInput
                     id="reset-password"
-                    type="password"
                     autoComplete="new-password"
                     required
                     value={password}
@@ -158,9 +157,8 @@ export function ResetPasswordPage() {
 
                 <div className="space-y-1.5">
                   <Label htmlFor="reset-password-confirm">Confirm new password</Label>
-                  <Input
+                  <PasswordInput
                     id="reset-password-confirm"
-                    type="password"
                     autoComplete="new-password"
                     required
                     value={confirmPassword}
