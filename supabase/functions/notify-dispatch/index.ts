@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import nodemailer from 'npm:nodemailer@6';
 import { type ActiveAccount, loadActiveAccount, resolveUserClient } from '../_shared/auth.ts';
 import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
 import {
@@ -244,6 +245,15 @@ Deno.serve(async (req) => {
 
     const resendApiKey = Deno.env.get('RESEND_API_KEY') ?? '';
     const resendFrom = Deno.env.get('RESEND_FROM_EMAIL') ?? 'SukiWash <noreply@sukiwash.local>';
+    const gmailUser = Deno.env.get('GMAIL_USER') ?? '';
+    const gmailAppPassword = Deno.env.get('GMAIL_APP_PASSWORD') ?? '';
+    const gmailTransport =
+      gmailUser && gmailAppPassword
+        ? nodemailer.createTransport({
+            service: 'gmail',
+            auth: { user: gmailUser, pass: gmailAppPassword },
+          })
+        : null;
     const iprogToken = Deno.env.get('IPROG_SMS_API_TOKEN') ?? '';
     const iprogUrl = Deno.env.get('IPROG_SMS_URL') ?? 'https://sms.iprogtech.com/api/v1/sms_messages';
     const iprogProvider = Deno.env.get('IPROG_SMS_PROVIDER') ?? '';
@@ -260,16 +270,28 @@ Deno.serve(async (req) => {
           tasks.push(
             deliverChannel(admin, 'email', notice, isRetry, async () => {
               if (!customer?.email) throw new Error('Missing customer email address.');
-              if (!resendApiKey) throw new Error('RESEND_API_KEY is not configured.');
 
               const payload = buildResendEmailPayload({
-                from: resendFrom,
+                from: gmailTransport ? `SukiWash <${gmailUser}>` : resendFrom,
                 to: customer.email,
                 notificationType: notice.type,
                 eventType,
                 message: notice.message,
                 bookingCode,
               });
+
+              if (gmailTransport) {
+                const info = await gmailTransport.sendMail({
+                  from: payload.from,
+                  to: customer.email,
+                  subject: payload.subject,
+                  text: payload.text,
+                  html: payload.html,
+                });
+                return String(info?.messageId ?? 'gmail-sent');
+              }
+
+              if (!resendApiKey) throw new Error('RESEND_API_KEY or GMAIL_USER/GMAIL_APP_PASSWORD is not configured.');
               const res = await fetchWithTimeout('https://api.resend.com/emails', {
                 method: 'POST',
                 headers: {
