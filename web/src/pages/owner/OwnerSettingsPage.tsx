@@ -732,63 +732,70 @@ export function OwnerSettingsPage() {
               </Button>
             </div>
             <div className="divide-y divide-hairline">
-              {paymentMethods.map((pm) => (
-                <div key={pm.method_id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                  <div className="flex items-center gap-3">
-                    {pm.qr_image_data && (
-                      <img
-                        src={pm.qr_image_data}
-                        alt={`${pm.name} QR`}
-                        className="h-10 w-10 rounded-[6px] border border-hairline bg-white object-contain p-0.5"
-                      />
-                    )}
-                    <span className={pm.is_active ? 'font-medium text-ink' : 'text-ink-muted line-through'}>
-                      {pm.name}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[8px] border border-hairline bg-page px-2.5 text-[12px] font-medium text-ink-secondary hover:text-ink">
-                      <Upload className="size-3.5" />
-                      <span>{pm.qr_image_data ? 'Replace QR' : 'Upload QR'}</span>
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        className="sr-only"
-                        disabled={saving}
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          e.target.value = '';
-                          void handleQrFileSelected(pm, file);
-                        }}
-                      />
-                    </label>
-                    {pm.qr_image_data && (
+              {paymentMethods.map((pm) => {
+                const isCash = pm.name.trim().toLowerCase() === 'cash';
+                return (
+                  <div key={pm.method_id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <div className="flex items-center gap-3">
+                      {!isCash && pm.qr_image_data && (
+                        <img
+                          src={pm.qr_image_data}
+                          alt={`${pm.name} QR`}
+                          className="h-10 w-10 rounded-[6px] border border-hairline bg-white object-contain p-0.5"
+                        />
+                      )}
+                      <span className={pm.is_active ? 'font-medium text-ink' : 'text-ink-muted line-through'}>
+                        {pm.name}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {!isCash && (
+                        <>
+                          <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[8px] border border-hairline bg-page px-2.5 text-[12px] font-medium text-ink-secondary hover:text-ink">
+                            <Upload className="size-3.5" />
+                            <span>{pm.qr_image_data ? 'Replace QR' : 'Upload QR'}</span>
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp"
+                              className="sr-only"
+                              disabled={saving}
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                e.target.value = '';
+                                void handleQrFileSelected(pm, file);
+                              }}
+                            />
+                          </label>
+                          {pm.qr_image_data && (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              disabled={saving}
+                              aria-label={`Remove QR for ${pm.name}`}
+                              onClick={() =>
+                                void addOrTogglePaymentMethod(pm.name, pm.is_active, pm.method_id, {
+                                  clearQr: true,
+                                  reason: `Removed QR image for ${pm.name}`,
+                                })
+                              }
+                            >
+                              <Trash2 className="size-3.5" />
+                            </Button>
+                          )}
+                        </>
+                      )}
                       <Button
                         variant="secondary"
                         size="sm"
                         disabled={saving}
-                        aria-label={`Remove QR for ${pm.name}`}
-                        onClick={() =>
-                          void addOrTogglePaymentMethod(pm.name, pm.is_active, pm.method_id, {
-                            clearQr: true,
-                            reason: `Removed QR image for ${pm.name}`,
-                          })
-                        }
+                        onClick={() => void addOrTogglePaymentMethod(pm.name, !pm.is_active, pm.method_id)}
                       >
-                        <Trash2 className="size-3.5" />
+                        {pm.is_active ? 'Deactivate' : 'Activate'}
                       </Button>
-                    )}
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={saving}
-                      onClick={() => void addOrTogglePaymentMethod(pm.name, !pm.is_active, pm.method_id)}
-                    >
-                      {pm.is_active ? 'Deactivate' : 'Activate'}
-                    </Button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
