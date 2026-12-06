@@ -28,8 +28,8 @@ export function SignupPage() {
       setError('Enter a valid Philippine mobile number (for example 0917 555 0142) for SMS updates.');
       return;
     }
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters.');
+    if (password.length < 8 || !/[a-zA-Z]/.test(password) || !/\d/.test(password)) {
+      setError('Password must be at least 8 characters and include both letters and numbers.');
       return;
     }
 

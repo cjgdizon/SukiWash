@@ -27,12 +27,51 @@ function sanitizeError(err: unknown): string {
   return msg.slice(0, 240);
 }
 
+async function claimChannel(
+  admin: SupabaseClient,
+  channel: 'email' | 'sms',
+  notice: { notification_id: string; event_id: string },
+  isRetry: boolean,
+): Promise<boolean> {
+  const nowIso = new Date().toISOString();
+  if (!isRetry) {
+    const { error } = await admin.from('notification_deliveries').insert({
+      notification_id: notice.notification_id,
+      event_id: notice.event_id,
+      channel,
+      delivery_status: 'pending',
+      attempted_at: nowIso,
+    });
+    if (error) {
+      if (error.code === '23505') return false;
+      throw error;
+    }
+    return true;
+  }
+
+  const { data, error } = await admin
+    .from('notification_deliveries')
+    .update({ delivery_status: 'pending', error_message: null, attempted_at: nowIso })
+    .eq('event_id', notice.event_id)
+    .eq('channel', channel)
+    .eq('delivery_status', 'failed')
+    .select('delivery_id');
+  if (error) throw error;
+  return Boolean(data && data.length > 0);
+}
+
 async function deliverChannel(
   admin: SupabaseClient,
   channel: 'email' | 'sms',
   notice: { notification_id: string; event_id: string },
+  isRetry: boolean,
   send: () => Promise<string>,
 ) {
+  const claimed = await claimChannel(admin, channel, notice, isRetry);
+  if (!claimed) {
+    return { event_id: notice.event_id, channel, delivery_status: 'skipped', error_message: null };
+  }
+
   let status: 'sent' | 'failed' = 'failed';
   let providerMsgId: string | null = null;
   let errorMsg: string | null = null;
@@ -44,18 +83,16 @@ async function deliverChannel(
     errorMsg = sanitizeError(err);
   }
 
-  await admin.from('notification_deliveries').upsert(
-    {
-      notification_id: notice.notification_id,
-      event_id: notice.event_id,
-      channel,
+  await admin
+    .from('notification_deliveries')
+    .update({
       delivery_status: status,
       provider_message_id: providerMsgId,
       error_message: errorMsg ? errorMsg.slice(0, 240) : null,
       attempted_at: new Date().toISOString(),
-    },
-    { onConflict: 'event_id,channel' },
-  );
+    })
+    .eq('event_id', notice.event_id)
+    .eq('channel', channel);
 
   return { event_id: notice.event_id, channel, delivery_status: status, error_message: errorMsg };
 }
@@ -114,79 +151,80 @@ Deno.serve(async (req) => {
     // Explicit allowlist: only system callers and owner/cashier may dispatch across recipients
     const canDispatchAnyRecipient = isSystemCaller || (callerAccount !== null && STAFF_DISPATCH_ROLES.has(callerAccount.role));
 
-    let notificationsQuery = admin
-      .from('notifications')
-      .select(`
-        notification_id,
-        event_id,
-        recipient_id,
-        type,
-        message,
-        created_at,
-        events!inner (
-          event_id,
-          event_type,
-          booking_id,
-          job_id
-        ),
-        notification_deliveries (
-          channel,
-          delivery_status
-        )
-      `)
-      .order('created_at', { ascending: false })
-      .limit(50);
-
-    if (eventId) {
-      notificationsQuery = notificationsQuery.eq('event_id', eventId);
-    }
-    if (!canDispatchAnyRecipient && callerAccount) {
-      notificationsQuery = notificationsQuery.eq('recipient_id', callerAccount.account_id);
-    }
-
-    const { data: notices, error: noticesErr } = await notificationsQuery;
-    if (noticesErr) {
-      return jsonResponse({ error: noticesErr.message }, 500);
-    }
-
-    // Filter pending notices first, then batch-fetch customers and bookings to avoid N+1 queries
-    const pendingNotices: Array<{
-      notice: (typeof notices)[number];
+    interface PendingNotice {
+      notice: { notification_id: string; event_id: string; recipient_id: string; type: string; message: string };
       eventType: string;
       bookingId: string | null;
-      needEmail: boolean;
-      needSms: boolean;
-    }> = [];
+      channels: Array<{ channel: 'email' | 'sms'; isRetry: boolean }>;
+    }
 
-    let plannedChannels = 0;
-    for (const notice of notices ?? []) {
-      if (!eventId && plannedChannels >= 10) break;
+    const pendingNotices: PendingNotice[] = [];
 
-      const ev = Array.isArray(notice.events) ? notice.events[0] : notice.events;
-      const eventType = String(ev?.event_type ?? '');
-      const existingDeliveries = Array.isArray(notice.notification_deliveries)
-        ? notice.notification_deliveries
-        : [];
+    if (eventId) {
+      let query = admin
+        .from('notifications')
+        .select(`
+          notification_id,
+          event_id,
+          recipient_id,
+          type,
+          message,
+          events!inner (event_type, booking_id),
+          notification_deliveries (channel, delivery_status)
+        `)
+        .eq('event_id', eventId);
 
-      // Cron sweeps skip already-attempted channels so failed rows do not loop every minute; explicit event_id still retries failed channels.
-      const skipChannels = new Set(
-        existingDeliveries
-          .filter((d) => (!eventId ? true : d.delivery_status === 'sent'))
-          .map((d) => d.channel),
-      );
+      if (!canDispatchAnyRecipient && callerAccount) {
+        query = query.eq('recipient_id', callerAccount.account_id);
+      }
 
-      const needEmail = !skipChannels.has('email');
-      const needSms = shouldSendSmsForEvent(eventType) && !skipChannels.has('sms');
-      if (!needEmail && !needSms) continue;
+      const { data: notices, error: noticesErr } = await query;
+      if (noticesErr) return jsonResponse({ error: noticesErr.message }, 500);
 
-      pendingNotices.push({
-        notice,
-        eventType,
-        bookingId: ev?.booking_id ?? null,
-        needEmail,
-        needSms,
+      for (const notice of notices ?? []) {
+        const ev = Array.isArray(notice.events) ? notice.events[0] : notice.events;
+        const eventType = String(ev?.event_type ?? '');
+        const deliveries = Array.isArray(notice.notification_deliveries) ? notice.notification_deliveries : [];
+        const channels: PendingNotice['channels'] = [];
+
+        const emailRow = deliveries.find((d) => d.channel === 'email');
+        if (!emailRow || emailRow.delivery_status === 'failed') {
+          channels.push({ channel: 'email', isRetry: Boolean(emailRow) });
+        }
+        const smsRow = deliveries.find((d) => d.channel === 'sms');
+        if (shouldSendSmsForEvent(eventType) && (!smsRow || smsRow.delivery_status === 'failed')) {
+          channels.push({ channel: 'sms', isRetry: Boolean(smsRow) });
+        }
+        if (channels.length > 0) {
+          pendingNotices.push({ notice, eventType, bookingId: ev?.booking_id ?? null, channels });
+        }
+      }
+    } else {
+      const { data: sweepRows, error: sweepErr } = await admin.rpc('get_pending_dispatch_notifications', {
+        p_limit: 10,
       });
-      plannedChannels += (needEmail ? 1 : 0) + (needSms ? 1 : 0);
+      if (sweepErr) return jsonResponse({ error: sweepErr.message }, 500);
+
+      for (const row of (sweepRows ?? []) as Array<{
+        notification_id: string;
+        event_id: string;
+        recipient_id: string;
+        type: string;
+        message: string;
+        event_type: string;
+        booking_id: string | null;
+      }>) {
+        const channels: PendingNotice['channels'] = [{ channel: 'email', isRetry: false }];
+        if (shouldSendSmsForEvent(row.event_type)) {
+          channels.push({ channel: 'sms', isRetry: false });
+        }
+        pendingNotices.push({
+          notice: row,
+          eventType: row.event_type,
+          bookingId: row.booking_id,
+          channels,
+        });
+      }
     }
 
     const recipientIds = [...new Set(pendingNotices.map((p) => p.notice.recipient_id))];
@@ -212,72 +250,72 @@ Deno.serve(async (req) => {
 
     const results: Array<Record<string, unknown>> = [];
 
-    for (const { notice, eventType, bookingId, needEmail, needSms } of pendingNotices) {
+    for (const { notice, eventType, bookingId, channels } of pendingNotices) {
       const customer = customerByAccount.get(notice.recipient_id);
       const bookingCode = bookingId ? (bookingCodeById.get(bookingId) ?? null) : null;
       const tasks: Array<Promise<Record<string, unknown>>> = [];
 
-      if (needEmail) {
-        tasks.push(
-          deliverChannel(admin, 'email', notice, async () => {
-            if (!customer?.email) throw new Error('Missing customer email address.');
-            if (!resendApiKey) throw new Error('RESEND_API_KEY is not configured.');
+      for (const { channel, isRetry } of channels) {
+        if (channel === 'email') {
+          tasks.push(
+            deliverChannel(admin, 'email', notice, isRetry, async () => {
+              if (!customer?.email) throw new Error('Missing customer email address.');
+              if (!resendApiKey) throw new Error('RESEND_API_KEY is not configured.');
 
-            const payload = buildResendEmailPayload({
-              from: resendFrom,
-              to: customer.email,
-              notificationType: notice.type,
-              eventType,
-              message: notice.message,
-              bookingCode,
-            });
-            const res = await fetchWithTimeout('https://api.resend.com/emails', {
-              method: 'POST',
-              headers: {
-                Authorization: `Bearer ${resendApiKey}`,
-                'Content-Type': 'application/json',
-                'Idempotency-Key': notice.event_id,
-              },
-              body: JSON.stringify(payload),
-            });
-            const resJson = await res.json().catch(() => ({}));
-            if (!res.ok) {
-              throw new Error(`Resend HTTP ${res.status}: ${String(resJson?.message ?? 'rejected')}`);
-            }
-            return String(resJson?.id ?? 'resend-accepted');
-          }),
-        );
-      }
+              const payload = buildResendEmailPayload({
+                from: resendFrom,
+                to: customer.email,
+                notificationType: notice.type,
+                eventType,
+                message: notice.message,
+                bookingCode,
+              });
+              const res = await fetchWithTimeout('https://api.resend.com/emails', {
+                method: 'POST',
+                headers: {
+                  Authorization: `Bearer ${resendApiKey}`,
+                  'Content-Type': 'application/json',
+                  'Idempotency-Key': notice.event_id,
+                },
+                body: JSON.stringify(payload),
+              });
+              const resJson = await res.json().catch(() => ({}));
+              if (!res.ok) {
+                throw new Error(`Resend HTTP ${res.status}: ${String(resJson?.message ?? 'rejected')}`);
+              }
+              return String(resJson?.id ?? 'resend-accepted');
+            }),
+          );
+        } else {
+          tasks.push(
+            deliverChannel(admin, 'sms', notice, isRetry, async () => {
+              const phone = normalizePhPhoneNumber(customer?.phone);
+              if (!phone) throw new Error('Missing customer mobile number.');
+              if (!iprogToken) throw new Error('IPROG_SMS_API_TOKEN is not configured.');
 
-      if (needSms) {
-        tasks.push(
-          deliverChannel(admin, 'sms', notice, async () => {
-            const phone = normalizePhPhoneNumber(customer?.phone);
-            if (!phone) throw new Error('Missing customer mobile number.');
-            if (!iprogToken) throw new Error('IPROG_SMS_API_TOKEN is not configured.');
-
-            const payload = buildIprogSmsPayload({
-              apiToken: iprogToken,
-              phoneNumber: phone,
-              message: notice.message,
-              smsProvider: iprogProvider || null,
-            });
-            const res = await fetchWithTimeout(iprogUrl, {
-              method: 'POST',
-              headers: {
-                Authorization: `Bearer ${iprogToken}`,
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-              },
-              body: JSON.stringify(payload),
-            });
-            const resJson = await res.json().catch(() => ({}));
-            if (!res.ok || resJson?.status === 500 || resJson?.error != null) {
-              throw new Error(`iProg SMS HTTP ${res.status}: ${String(resJson?.message ?? resJson?.error ?? 'rejected')}`);
-            }
-            return String(resJson?.message_id ?? resJson?.id ?? 'iprog-queued');
-          }),
-        );
+              const payload = buildIprogSmsPayload({
+                apiToken: iprogToken,
+                phoneNumber: phone,
+                message: notice.message,
+                smsProvider: iprogProvider || null,
+              });
+              const res = await fetchWithTimeout(iprogUrl, {
+                method: 'POST',
+                headers: {
+                  Authorization: `Bearer ${iprogToken}`,
+                  'Content-Type': 'application/json',
+                  Accept: 'application/json',
+                },
+                body: JSON.stringify(payload),
+              });
+              const resJson = await res.json().catch(() => ({}));
+              if (!res.ok || resJson?.status === 500 || resJson?.error != null) {
+                throw new Error(`iProg SMS HTTP ${res.status}: ${String(resJson?.message ?? resJson?.error ?? 'rejected')}`);
+              }
+              return String(resJson?.message_id ?? resJson?.id ?? 'iprog-queued');
+            }),
+          );
+        }
       }
 
       results.push(...(await Promise.all(tasks)));

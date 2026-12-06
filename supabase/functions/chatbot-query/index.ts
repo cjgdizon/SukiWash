@@ -8,22 +8,32 @@ const LLM_TIMEOUT_MS = 4200;
 const RATE_WINDOW_MS = 60_000;
 const RATE_MAX_REQUESTS = 20;
 const RATE_MAX_BUCKETS = 1000;
+const ANON_GLOBAL_MAX_REQUESTS = 40;
 const CHATBOT_LINKS = { catalog: '/catalog', bookings: '/bookings' } as const;
+// shortcut: isolate-local Map without shared KV; move to Upstash/Postgres rate table if multi-isolate abuse occurs
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+let anonGlobalBucket = { count: 0, resetAt: 0 };
 
-function checkRateLimit(key: string): boolean {
+function checkRateLimit(key: string, isAuthenticated: boolean): boolean {
   const now = Date.now();
-  if (rateBuckets.size >= RATE_MAX_BUCKETS) {
-    for (const [k, v] of rateBuckets) {
-      if (now > v.resetAt) rateBuckets.delete(k);
-    }
-    if (rateBuckets.size >= RATE_MAX_BUCKETS) {
-      const oldestKey = rateBuckets.keys().next().value;
-      if (oldestKey !== undefined) rateBuckets.delete(oldestKey);
+  if (!isAuthenticated) {
+    if (now > anonGlobalBucket.resetAt) {
+      anonGlobalBucket = { count: 1, resetAt: now + RATE_WINDOW_MS };
+    } else if (anonGlobalBucket.count >= ANON_GLOBAL_MAX_REQUESTS) {
+      return false;
+    } else {
+      anonGlobalBucket.count += 1;
     }
   }
+
   const entry = rateBuckets.get(key);
   if (!entry || now > entry.resetAt) {
+    if (rateBuckets.size >= RATE_MAX_BUCKETS) {
+      for (const [k, v] of rateBuckets) {
+        if (now > v.resetAt) rateBuckets.delete(k);
+      }
+      if (rateBuckets.size >= RATE_MAX_BUCKETS) return false;
+    }
     rateBuckets.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
     return true;
   }
@@ -32,16 +42,16 @@ function checkRateLimit(key: string): boolean {
   return true;
 }
 
-function groundedScopeFor(userId: string | null) {
-  return userId ? 'catalog_and_own_bookings' : 'public_catalog_only';
+function groundedScopeFor(isCustomer: boolean) {
+  return isCustomer ? 'catalog_and_own_bookings' : 'public_catalog_only';
 }
 
-function fallbackResponse(reason: string, signedInUserId: string | null) {
+function fallbackResponse(reason: string, isCustomer: boolean) {
   return jsonResponse({
     reply: CHATBOT_FALLBACK_REPLY,
     fallback: true,
     reason,
-    grounded_scope: groundedScopeFor(signedInUserId),
+    grounded_scope: groundedScopeFor(isCustomer),
     links: CHATBOT_LINKS,
   });
 }
@@ -55,6 +65,7 @@ Deno.serve(async (req) => {
   }
 
   let signedInUserId: string | null = null;
+  let isCustomerAccount = false;
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
@@ -73,12 +84,22 @@ Deno.serve(async (req) => {
       if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
       signedInUserId = auth.userId;
       client = auth.client;
+
+      const { data: acct, error: acctErr } = await client
+        .from('accounts')
+        .select('role, is_active')
+        .eq('account_id', signedInUserId)
+        .maybeSingle();
+      if (acctErr || !acct || !acct.is_active) {
+        return jsonResponse({ error: 'Account is inactive or missing' }, 403);
+      }
+      isCustomerAccount = acct.role === 'customer';
     } else {
       client = createClient(supabaseUrl, anonKey);
     }
 
     const callerRateKey = resolveRateLimitKey(signedInUserId, req.headers);
-    if (!checkRateLimit(callerRateKey)) {
+    if (!checkRateLimit(callerRateKey, Boolean(signedInUserId))) {
       return jsonResponse({ error: 'Rate limit exceeded. Please try again in a minute.' }, 429);
     }
 
@@ -114,7 +135,7 @@ Deno.serve(async (req) => {
     };
 
     let customerContext: unknown = null;
-    if (signedInUserId) {
+    if (isCustomerAccount) {
       // Flat RLS-scoped queries avoid PostgREST PGRST201 ambiguity on composite foreign keys
       const [bookingsRes, vehiclesRes, allocsRes, jobsRes] = await Promise.all([
         client
@@ -167,7 +188,7 @@ Deno.serve(async (req) => {
     const geminiModel = Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite';
 
     if (!geminiApiKey) {
-      return fallbackResponse('GEMINI_API_KEY_UNSET', signedInUserId);
+      return fallbackResponse('GEMINI_API_KEY_UNSET', isCustomerAccount);
     }
 
     const ctrl = new AbortController();
@@ -192,7 +213,7 @@ Deno.serve(async (req) => {
       });
 
       if (!llmRes.ok) {
-        return fallbackResponse(`LLM_HTTP_${llmRes.status}`, signedInUserId);
+        return fallbackResponse(`LLM_HTTP_${llmRes.status}`, isCustomerAccount);
       }
 
       const llmJson = await llmRes.json();
@@ -202,21 +223,21 @@ Deno.serve(async (req) => {
         .trim();
 
       if (!text) {
-        return fallbackResponse('EMPTY_LLM_REPLY', signedInUserId);
+        return fallbackResponse('EMPTY_LLM_REPLY', isCustomerAccount);
       }
 
       return jsonResponse({
         reply: text,
         fallback: false,
-        grounded_scope: groundedScopeFor(signedInUserId),
+        grounded_scope: groundedScopeFor(isCustomerAccount),
         links: CHATBOT_LINKS,
       });
     } catch {
-      return fallbackResponse('LLM_TIMEOUT_OR_NETWORK_ERROR', signedInUserId);
+      return fallbackResponse('LLM_TIMEOUT_OR_NETWORK_ERROR', isCustomerAccount);
     } finally {
       clearTimeout(timer);
     }
   } catch (err) {
-    return fallbackResponse(err instanceof Error ? err.message : 'Internal error', signedInUserId);
+    return fallbackResponse(err instanceof Error ? err.message : 'Internal error', isCustomerAccount);
   }
 });

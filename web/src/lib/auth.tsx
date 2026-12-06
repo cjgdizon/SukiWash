@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import type { AccountRow, CustomerRow, UserRole } from '@/lib/types';
@@ -46,10 +47,18 @@ export function roleHomePath(role: UserRole | null | undefined): string {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [session, setSession] = useState<Session | null>(null);
   const [account, setAccount] = useState<AccountRow | null>(null);
   const [customer, setCustomer] = useState<CustomerRow | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const clearSessionState = useCallback(() => {
+    setSession(null);
+    setAccount(null);
+    setCustomer(null);
+    queryClient.clear();
+  }, [queryClient]);
 
   const loadAccountAndCustomer = useCallback(async (userId: string | undefined) => {
     if (!supabase || !userId) {
@@ -71,6 +80,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const typedAccount = acct as AccountRow;
+    if (!typedAccount.is_active) {
+      await supabase.auth.signOut();
+      clearSessionState();
+      return typedAccount;
+    }
     setAccount(typedAccount);
 
     if (typedAccount.role === 'customer') {
@@ -85,7 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     return typedAccount;
-  }, []);
+  }, [clearSessionState]);
 
   useEffect(() => {
     if (!supabase) {
@@ -102,8 +116,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (!nextSession) {
+        clearSessionState();
+        setLoading(false);
+        return;
+      }
       setSession(nextSession);
-      void loadAccountAndCustomer(nextSession?.user?.id).finally(() => {
+      void loadAccountAndCustomer(nextSession.user.id).finally(() => {
         setLoading(false);
       });
     });
@@ -112,7 +131,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       active = false;
       listener.subscription.unsubscribe();
     };
-  }, [loadAccountAndCustomer]);
+  }, [clearSessionState, loadAccountAndCustomer]);
 
   const signIn = useCallback(
     async (email: string, password: string) => {
@@ -171,10 +190,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     if (!supabase) return;
     await supabase.auth.signOut();
-    setSession(null);
-    setAccount(null);
-    setCustomer(null);
-  }, []);
+    clearSessionState();
+  }, [clearSessionState]);
 
   const refreshProfile = useCallback(async () => {
     await loadAccountAndCustomer(session?.user?.id);

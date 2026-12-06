@@ -25,22 +25,28 @@ const QUICK_REPLIES = [
   "Where's my car?",
 ];
 
+const WELCOME_MESSAGE: ChatMessage = {
+  id: 'welcome',
+  sender: 'bot',
+  text: 'Ask about wash packages, prices by vehicle type, shop hours, booking rules, or your current wash.',
+  source: 'offline',
+};
+
 export function ChatbotWidget() {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: 'welcome',
-      sender: 'bot',
-      text: 'Ask about wash packages, prices by vehicle type, shop hours, booking rules, or your current wash.',
-      source: 'offline',
-    },
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const { data: catalog } = useCatalog();
   const { user, role } = useAuth();
+
+  useEffect(() => {
+    setMessages([WELCOME_MESSAGE]);
+    setInput('');
+    setOpen(false);
+  }, [user?.id]);
 
   const { data: trackerRows } = useQuery({
     queryKey: ['chatbot-tracker', user?.id],
