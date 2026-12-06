@@ -84,6 +84,7 @@ export interface PaymentMethodRow {
   method_id: string;
   name: string;
   is_active: boolean;
+  qr_image_data?: string | null;
 }
 
 export interface BookingRow {

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Plus } from 'lucide-react';
+import { Loader2, Plus, Trash2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -10,6 +10,45 @@ import { requireSupabase, WEEKDAY_NAMES } from '@/lib/api';
 import { formatRpcError } from '@/lib/errors';
 import type { OperatingHoursRow, PaymentMethodRow, ServiceRow } from '@/lib/types';
 import { OwnerLayout } from '@/pages/owner/OwnerLayout';
+
+const ALLOWED_QR_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
+const MAX_QR_RAW_BYTES = 2 * 1024 * 1024;
+const MAX_QR_DATA_URL_LEN = 450_000;
+
+async function reencodeQrToPngDataUrl(file: File): Promise<string> {
+  if (!ALLOWED_QR_TYPES.has(file.type)) {
+    throw new Error('Only PNG, JPEG, or WebP images are allowed.');
+  }
+  if (file.size > MAX_QR_RAW_BYTES) {
+    throw new Error('Image must be smaller than 2 MB.');
+  }
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Could not decode image file.'));
+      el.src = objectUrl;
+    });
+    const maxDim = 512;
+    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+    const width = Math.max(1, Math.round(img.width * scale));
+    const height = Math.max(1, Math.round(img.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas 2D context unavailable.');
+    ctx.drawImage(img, 0, 0, width, height);
+    const dataUrl = canvas.toDataURL('image/png');
+    if (!dataUrl.startsWith('data:image/png;base64,') || dataUrl.length > MAX_QR_DATA_URL_LEN) {
+      throw new Error('Re-encoded QR image exceeds 450 KB limit. Try a smaller image.');
+    }
+    return dataUrl;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
 
 type SettingsTab = 'rules' | 'hours' | 'bays' | 'services' | 'payments';
 
@@ -171,7 +210,12 @@ export function OwnerSettingsPage() {
     }
   };
 
-  const addOrTogglePaymentMethod = async (name: string, isActive: boolean, methodId?: string) => {
+  const addOrTogglePaymentMethod = async (
+    name: string,
+    isActive: boolean,
+    methodId?: string,
+    qrOpts?: { qrImageData?: string; clearQr?: boolean; reason?: string },
+  ) => {
     setSaving(true);
     try {
       const client = requireSupabase();
@@ -179,7 +223,9 @@ export function OwnerSettingsPage() {
         p_name: name,
         p_is_active: isActive,
         p_method_id: methodId ?? null,
-        p_reason: methodId ? 'Updated payment method' : 'Added payment method',
+        p_reason: qrOpts?.reason ?? (methodId ? 'Updated payment method' : 'Added payment method'),
+        p_qr_image_data: qrOpts?.qrImageData ?? null,
+        p_clear_qr: qrOpts?.clearQr ?? false,
       });
       if (error) throw error;
       setNewMethodName('');
@@ -189,6 +235,23 @@ export function OwnerSettingsPage() {
       pushToast({ title: 'Update failed', description: formatRpcError(err), tone: 'negative' });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleQrFileSelected = async (pm: PaymentMethodRow, file: File | undefined) => {
+    if (!file) return;
+    try {
+      const pngDataUrl = await reencodeQrToPngDataUrl(file);
+      await addOrTogglePaymentMethod(pm.name, pm.is_active, pm.method_id, {
+        qrImageData: pngDataUrl,
+        reason: `Uploaded QR image for ${pm.name}`,
+      });
+    } catch (err) {
+      pushToast({
+        title: 'Invalid QR image',
+        description: err instanceof Error ? err.message : 'Could not process image.',
+        tone: 'negative',
+      });
     }
   };
 
@@ -670,18 +733,60 @@ export function OwnerSettingsPage() {
             </div>
             <div className="divide-y divide-hairline">
               {paymentMethods.map((pm) => (
-                <div key={pm.method_id} className="flex items-center justify-between py-2.5">
-                  <span className={pm.is_active ? 'font-medium text-ink' : 'text-ink-muted line-through'}>
-                    {pm.name}
-                  </span>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={saving}
-                    onClick={() => void addOrTogglePaymentMethod(pm.name, !pm.is_active, pm.method_id)}
-                  >
-                    {pm.is_active ? 'Deactivate' : 'Activate'}
-                  </Button>
+                <div key={pm.method_id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div className="flex items-center gap-3">
+                    {pm.qr_image_data && (
+                      <img
+                        src={pm.qr_image_data}
+                        alt={`${pm.name} QR`}
+                        className="h-10 w-10 rounded-[6px] border border-hairline bg-white object-contain p-0.5"
+                      />
+                    )}
+                    <span className={pm.is_active ? 'font-medium text-ink' : 'text-ink-muted line-through'}>
+                      {pm.name}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[8px] border border-hairline bg-page px-2.5 text-[12px] font-medium text-ink-secondary hover:text-ink">
+                      <Upload className="size-3.5" />
+                      <span>{pm.qr_image_data ? 'Replace QR' : 'Upload QR'}</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="sr-only"
+                        disabled={saving}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          void handleQrFileSelected(pm, file);
+                        }}
+                      />
+                    </label>
+                    {pm.qr_image_data && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={saving}
+                        aria-label={`Remove QR for ${pm.name}`}
+                        onClick={() =>
+                          void addOrTogglePaymentMethod(pm.name, pm.is_active, pm.method_id, {
+                            clearQr: true,
+                            reason: `Removed QR image for ${pm.name}`,
+                          })
+                        }
+                      >
+                        <Trash2 className="size-3.5" />
+                      </Button>
+                    )}
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={saving}
+                      onClick={() => void addOrTogglePaymentMethod(pm.name, !pm.is_active, pm.method_id)}
+                    >
+                      {pm.is_active ? 'Deactivate' : 'Activate'}
+                    </Button>
+                  </div>
                 </div>
               ))}
             </div>

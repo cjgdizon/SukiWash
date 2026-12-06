@@ -1600,7 +1600,8 @@ export function CashierBoardPage() {
                             (pm) => pm.method_id === activeMethodId,
                           );
                           const isQrPayment = Boolean(
-                            activeMethod?.name.toLowerCase().includes('qr'),
+                            activeMethod?.qr_image_data ||
+                              activeMethod?.name.toLowerCase().includes('qr'),
                           );
                           const missingQrRef = isQrPayment && !paymentRef.trim();
 
@@ -1635,15 +1636,28 @@ export function CashierBoardPage() {
                                     Scan with GCash, Maya, or any QR Ph app
                                   </p>
                                   <div className="rounded-[10px] border border-hairline bg-white p-2.5">
-                                    <QRCodeSVG
-                                      value={`SUKIWASH-QRPH|JOB:${selectedJob.job_id.slice(0, 8).toUpperCase()}|PHP:${total.toFixed(2)}`}
-                                      size={148}
-                                      level="M"
-                                      marginSize={2}
-                                      bgColor="#ffffff"
-                                      fgColor="#0f1d28"
-                                    />
+                                    {activeMethod?.qr_image_data ? (
+                                      <img
+                                        src={activeMethod.qr_image_data}
+                                        alt={`${activeMethod.name} QR code`}
+                                        className="h-[148px] w-[148px] object-contain"
+                                      />
+                                    ) : (
+                                      <QRCodeSVG
+                                        value={`SUKIWASH-QRPH|JOB:${selectedJob.job_id.slice(0, 8).toUpperCase()}|PHP:${total.toFixed(2)}`}
+                                        size={148}
+                                        level="M"
+                                        marginSize={2}
+                                        bgColor="#ffffff"
+                                        fgColor="#0f1d28"
+                                      />
+                                    )}
                                   </div>
+                                  {!activeMethod?.qr_image_data && (
+                                    <p className="text-[11px] text-amber-600 dark:text-amber-400">
+                                      Placeholder QR — upload your real QR in Shop and catalog → Payment methods.
+                                    </p>
+                                  )}
                                   <p className="font-mono text-[15px] font-medium text-ink tabular-nums">
                                     Amount due: {formatPhp(total)}
                                   </p>
