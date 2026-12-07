@@ -111,11 +111,11 @@ export function CatalogPage() {
             <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
               <div className="space-y-1.5">
                 <h1 className="font-display text-[32px] sm:text-[42px] font-semibold leading-[1.08] tracking-[-0.03em]">
-                  Service catalog
+                  Wash menu and prices
                 </h1>
                 <p className="text-[15px] sm:text-[15.5px] text-ink-secondary max-w-[58ch]">
-                  Pick a wash tier and any add-ons to preview exact bay time and counter pricing
-                  before reserving your slot.
+                  Every package is washed by hand with pH-neutral snow foam and dried with clean
+                  microfiber towels. Choose your vehicle size to see exact prices and bay times.
                 </p>
               </div>
 
@@ -461,7 +461,7 @@ export function CatalogPage() {
                     </Link>
 
                     <p className="text-[12px] text-ink-muted text-center">
-                      Pay at the counter with Cash or QR Ph after pickup.
+                      Pay at the counter by Cash or QR Ph once you check the finish.
                     </p>
                   </div>
                 </MagicCard>

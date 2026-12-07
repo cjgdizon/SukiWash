@@ -1,20 +1,15 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   ArrowUpRight,
-  Car,
   Check,
-  ChevronDown,
   Clock,
-  Droplets,
   MapPin,
-  Timer,
 } from 'lucide-react';
 import { PublicShell } from '@/components/suki/public-shell';
 import { SocialIcons } from '@/components/suki/social-icons';
 import { WashFeatureShowcase } from '@/components/suki/wash-feature-showcase';
-import { AnimatedGridPattern } from '@/components/ui/animated-grid-pattern';
 import { BlurFade } from '@/components/ui/blur-fade';
 import { BorderBeam } from '@/components/ui/border-beam';
 import { DotPattern } from '@/components/ui/dot-pattern';
@@ -23,49 +18,49 @@ import { MagicCard } from '@/components/ui/magic-card';
 import { Marquee } from '@/components/ui/marquee';
 import { NumberTicker } from '@/components/ui/number-ticker';
 import { ShimmerButton } from '@/components/ui/shimmer-button';
-import { WordRotate } from '@/components/ui/word-rotate';
 import { useCatalog } from '@/hooks/use-catalog';
 import { formatSqlTime, splitInclusions, WEEKDAY_NAMES } from '@/lib/api';
 import { formatDuration, formatPhp } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-const WASH_STANDARDS = [
-  'Snow Foam',
-  'QR Check-In',
-  'Live Wash Timer',
-  'Microfiber Dry',
-  'Cash & QR Ph',
-  'Pickup Alerts',
-  'Reserved Bays',
-  'Makati City',
+const HERO_SERVICE_CHIPS = [
+  'Snow foam hand wash',
+  'Interior vacuum',
+  'Carnauba hand wax',
+  'Underchassis rinse',
 ];
 
-const HERO_PHRASES = [
-  'live bay tracking',
-  'express snow foam',
-  'QR counter check-in',
+const WASH_STANDARDS = [
+  'Snow Foam Wash',
+  'Microfiber Hand Dry',
+  'Interior Vacuum',
+  'Carnauba Wax',
+  'Wheel Cleaning',
+  'Underchassis Rinse',
+  'Glass Water Repellent',
+  'Engine Bay Rinse',
 ];
 
 const HOW_IT_WORKS = [
   {
     step: '01',
-    title: 'Pick your car and bay slot',
-    body: 'Choose a saved vehicle, wash package, and any add-on to see live 30-minute slots across open bays.',
+    title: 'Pick your wash package',
+    body: 'Choose an exterior wash, a full interior and exterior clean, or hand-applied carnauba wax, plus any add-on your car needs.',
   },
   {
     step: '02',
-    title: 'Show your ticket QR at the counter',
-    body: 'Your booking code and QR go out right away by email and SMS. The cashier scans it to check you in.',
+    title: 'Reserve a bay or pull straight in',
+    body: 'Book a 30-minute bay slot ahead of time or come by as a walk-in. Show your booking code at the counter when you arrive.',
   },
   {
     step: '03',
-    title: 'Follow each rinse step from your phone',
-    body: 'Watch your wash move from waiting to the bay to ready for pickup, with a live countdown finish time.',
+    title: 'Hand-washed by our Makati crew',
+    body: 'We pre-rinse off road grit, wash with pH-neutral foam and clean mitts, and dry by hand while you follow progress on your phone.',
   },
   {
     step: '04',
-    title: 'Pay at the counter and rate the wash',
-    body: 'Get an email and SMS once your keys are ready. Pay by cash or QR Ph and get your receipt by email.',
+    title: 'Check the finish and drive out',
+    body: 'We text and email you once your keys are at the counter. Pay by Cash or QR Ph after inspection and get your receipt by email.',
   },
 ];
 
@@ -93,7 +88,6 @@ function getPackageImage(serviceName: string, index: number) {
 }
 
 export function HomePage() {
-  const navigate = useNavigate();
   const { data: catalog, isLoading } = useCatalog();
   const activeTypes = useMemo(
     () => (catalog?.vehicleTypes ?? []).filter((vt) => vt.is_active),
@@ -114,7 +108,8 @@ export function HomePage() {
         );
         return rate ? { service: svc, rate } : null;
       })
-      .filter((item): item is NonNullable<typeof item> => Boolean(item));
+      .filter((item): item is NonNullable<typeof item> => Boolean(item))
+      .sort((a, b) => Number(a.rate.price) - Number(b.rate.price));
   }, [catalog, currentTypeId]);
 
   const addons = useMemo(() => {
@@ -127,17 +122,23 @@ export function HomePage() {
         );
         return rate ? { service: svc, rate } : null;
       })
-      .filter((item): item is NonNullable<typeof item> => Boolean(item));
+      .filter((item): item is NonNullable<typeof item> => Boolean(item))
+      .sort((a, b) => Number(a.rate.price) - Number(b.rate.price));
   }, [catalog, currentTypeId]);
 
-  const activeBayCount = (catalog?.bays ?? []).filter((b) => b.is_active).length;
-
-  const startingRate = useMemo(() => {
-    if (packages.length === 0) return null;
-    return packages.reduce((min, item) =>
-      Number(item.rate.price) < Number(min.rate.price) ? item : min,
+  const lowestPackagePrice = useMemo(() => {
+    if (!catalog) return 220;
+    const pkgIds = new Set(
+      catalog.services.filter((s) => s.is_active && s.kind === 'package').map((s) => s.service_id),
     );
-  }, [packages]);
+    const prices = catalog.prices
+      .filter((p) => pkgIds.has(p.service_id))
+      .map((p) => Number(p.price))
+      .filter((n) => Number.isFinite(n) && n > 0);
+    return prices.length > 0 ? Math.min(...prices) : 220;
+  }, [catalog]);
+
+  const activeBayCount = (catalog?.bays ?? []).filter((b) => b.is_active).length;
 
   const featuredPackageId = useMemo(() => {
     if (packages.length === 0) return '';
@@ -159,205 +160,146 @@ export function HomePage() {
     ? `${formatSqlTime(firstOpenDay.opens_at)} to ${formatSqlTime(firstOpenDay.closes_at)}`
     : '7:00 AM to 7:00 PM';
 
-  const handleHeroQuickBook = () => {
-    const query = currentTypeId ? `?vehicleType=${encodeURIComponent(currentTypeId)}` : '';
-    navigate(`/bookings/new${query}`);
-  };
-
   return (
     <PublicShell>
-      {/* Dribbble-inspired spacious hero on the Color Hunt sky-blue canvas */}
-      <section className="relative overflow-hidden border-b border-hairline">
-        <div className="mx-auto max-w-[1440px] px-3 py-3 sm:px-8 sm:py-8">
-          <div className="relative overflow-hidden rounded-[24px] sm:rounded-[30px] border border-border-strong/75 bg-gradient-to-br from-surface via-page to-raised/65 px-5 pt-7 pb-6 sm:px-10 sm:pt-14 sm:pb-10 lg:px-14 lg:pt-16 lg:pb-0 shadow-[var(--shadow-ticket)]">
-            {/* Subtle architectural grid & map-like contour lines */}
-            <AnimatedGridPattern
-              width={52}
-              height={52}
-              numSquares={24}
-              maxOpacity={0.18}
-              className="opacity-70 [mask-image:radial-gradient(680px_circle_at_30%_35%,white,transparent)]"
-            />
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 1200 620"
-              fill="none"
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35 dark:opacity-20"
-            >
-              <path
-                d="M-40 120 L260 60 L540 170 L840 90 L1240 210 M-20 340 L210 280 L490 410 L760 320 L1220 440 M180 -20 L260 210 L140 640 M620 -20 L540 240 L670 640 M960 -20 L860 290 L1020 640"
-                stroke="var(--accent-light)"
-                strokeWidth="1"
-              />
-            </svg>
+      {/* WashMe-inspired full-bleed dark car wash hero */}
+      <section
+        id="top"
+        aria-labelledby="hero-title"
+        className="relative overflow-hidden border-b border-hairline bg-deep"
+      >
+        {/* Full-bleed dark bay photograph with directional shade for clean legibility */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+          <img
+            src="/images/pkg-basic-wash.jpg"
+            alt=""
+            fetchPriority="high"
+            width={1600}
+            height={900}
+            className="h-full w-full object-cover object-[68%_center] sm:object-[72%_center] opacity-85"
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(95deg, rgba(12,19,29,0.97) 0%, rgba(12,19,29,0.92) 38%, rgba(16,25,38,0.68) 64%, rgba(16,25,38,0.28) 100%)',
+            }}
+          />
+          <div
+            className="absolute inset-x-0 bottom-0 h-44"
+            style={{
+              background:
+                'linear-gradient(to top, var(--bg-deep) 0%, rgba(12,19,29,0.72) 55%, transparent 100%)',
+            }}
+          />
+        </div>
 
-            <div className="relative z-10 grid grid-cols-1 gap-7 sm:gap-10 lg:grid-cols-12 lg:items-end">
-              {/* Left column: bold display headline + signature quick-book pill */}
-              <div className="lg:col-span-7 space-y-5 sm:space-y-6 lg:pb-14">
-                <BlurFade delay={0.04}>
-                  <h1 className="font-display text-[30px] sm:text-[52px] lg:text-[60px] font-semibold leading-[1.14] sm:leading-[1.08] tracking-[-0.03em] text-ink space-y-0.5">
-                    <span className="block">Smarter carwash with</span>
-                    <span className="block italic font-medium text-accent">
-                      <WordRotate words={HERO_PHRASES} />
-                    </span>
-                    <span className="block">and spotless bays</span>
-                  </h1>
-                </BlurFade>
+        <div className="relative z-10 mx-auto flex min-h-[540px] sm:min-h-[640px] lg:min-h-[680px] max-w-[1440px] flex-col justify-between px-4 pt-12 pb-8 sm:px-8 sm:pt-20 sm:pb-10">
+          {/* Main left-aligned service-first hero copy */}
+          <div className="my-auto max-w-[600px] space-y-5 sm:space-y-6 py-4">
+            <BlurFade delay={0.04}>
+              <h1
+                id="hero-title"
+                className="font-display text-[42px] sm:text-[60px] lg:text-[72px] font-semibold leading-[1.01] tracking-[-0.035em] text-ink"
+              >
+                Your car.
+                <span className="block italic font-medium text-accent">Careful hands.</span>
+                Spotless shine.
+              </h1>
+            </BlurFade>
 
-                <BlurFade delay={0.1}>
-                  <p className="max-w-[46ch] text-[15.5px] sm:text-[17.5px] leading-[1.55] text-ink-secondary">
-                    Reserve a wash bay online or pull in as a walk-in. Scan your ticket QR at the
-                    counter, track every rinse step live, and drive out on schedule.
-                  </p>
-                </BlurFade>
+            <BlurFade delay={0.1}>
+              <ul
+                aria-label="Core car wash services"
+                className="flex flex-wrap items-center gap-2"
+              >
+                {HERO_SERVICE_CHIPS.map((chip) => (
+                  <li
+                    key={chip}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-deep/65 backdrop-blur-md px-3.5 py-1 text-[12.5px] sm:text-[13px] font-medium text-ink-secondary"
+                  >
+                    <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
+                    <span>{chip}</span>
+                  </li>
+                ))}
+              </ul>
+            </BlurFade>
 
-                {/* Signature Dribbble-style rounded quick-book pill bar */}
-                <BlurFade delay={0.16} className="space-y-2 pt-0.5">
-                  <p className="text-[12.5px] font-medium text-ink-muted">
-                    Pick your vehicle size to view live open bay slots
-                  </p>
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center w-full max-w-[520px] rounded-[22px] sm:rounded-full border border-border-strong bg-surface/95 p-2 sm:p-1.5 shadow-[var(--shadow-ticket)] backdrop-blur-md">
-                    <div className="flex flex-1 items-center justify-between gap-2 pl-2.5 pr-1 sm:pl-3.5 sm:pr-2">
-                      <div className="relative flex flex-1 items-center gap-2.5 min-w-0">
-                        <Car className="size-4 shrink-0 text-accent stroke-[1.75]" />
-                        <select
-                          aria-label="Vehicle size"
-                          value={currentTypeId}
-                          onChange={(e) => setSelectedTypeId(e.target.value)}
-                          className="h-11 sm:h-10 w-full appearance-none bg-transparent pr-7 text-[16px] sm:text-[14px] font-medium text-ink focus:outline-none cursor-pointer"
-                        >
-                          {activeTypes.length === 0 ? (
-                            <option value="">All vehicle sizes</option>
-                          ) : (
-                            activeTypes.map((vt) => (
-                              <option key={vt.vehicle_type_id} value={vt.vehicle_type_id}>
-                                {vt.name}
-                              </option>
-                            ))
-                          )}
-                        </select>
-                        <ChevronDown className="pointer-events-none absolute right-2 size-4 text-ink-muted stroke-[1.75]" />
-                      </div>
+            <BlurFade delay={0.14}>
+              <p className="max-w-[46ch] text-[15.5px] sm:text-[17.5px] leading-[1.58] text-ink-secondary">
+                Thorough hand washes, interior vacuuming, and hand-applied carnauba wax in Brgy.
+                Sta. Cruz, Makati City. Reserve a bay ahead or pull in whenever your car needs a
+                proper clean.
+              </p>
+            </BlurFade>
 
-                      {startingRate && (
-                        <span className="inline-flex items-center rounded-full bg-raised/85 px-2.5 py-1 font-mono text-[12px] font-medium text-ink tabular-nums shrink-0">
-                          From {formatPhp(startingRate.rate.price)}
-                        </span>
-                      )}
-                    </div>
-
-                    <ShimmerButton
-                      onClick={handleHeroQuickBook}
-                      className="h-12 sm:h-11 w-full sm:w-auto shrink-0 text-[15px] sm:text-[14px]"
-                    >
-                      Book a wash
-                      <ArrowRight />
-                    </ShimmerButton>
-                  </div>
-                </BlurFade>
-
-                {/* Live operational micro-strip */}
-                <BlurFade delay={0.22} className="pt-2">
-                  <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-ink-secondary">
-                    <span className="inline-flex items-center gap-2 font-medium text-ink">
-                      <span className="inline-flex size-6 items-center justify-center rounded-full bg-raised text-accent">
-                        <Droplets className="size-3.5 stroke-[1.75]" />
-                      </span>
-                      <span className="tabular-nums">
-                        {activeBayCount > 0 ? (
-                          <>
-                            <NumberTicker value={activeBayCount} /> wash bays open
-                          </>
-                        ) : (
-                          'Wash bays ready'
-                        )}
-                      </span>
-                    </span>
-                    <span className="font-mono text-[12.5px] tabular-nums">
-                      Daily {hoursSummary}
-                    </span>
-                    <Link
-                      to="/catalog"
-                      className="font-medium text-accent hover:underline inline-flex items-center gap-1"
-                    >
-                      View full menu
-                      <ArrowRight className="size-3.5 stroke-[1.75]" />
-                    </Link>
-                  </div>
-                </BlurFade>
+            <BlurFade delay={0.18} className="space-y-3 pt-1">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <Link to="/bookings/new" className="w-full sm:w-auto">
+                  <ShimmerButton className="h-12 w-full sm:w-auto px-6 text-[15px]">
+                    Book your car wash
+                    <ArrowRight />
+                  </ShimmerButton>
+                </Link>
+                <a
+                  href="#packages"
+                  className="inline-flex h-12 w-full sm:w-auto items-center justify-center rounded-full border border-white/20 bg-deep/60 px-6 text-[15px] font-medium text-ink backdrop-blur-md hover:border-accent/60 hover:bg-raised/70 transition-colors duration-150"
+                >
+                  View services
+                </a>
               </div>
 
-              {/* Right column: Dribbble-inspired smartphone showcase rising from the hero floor */}
-              <div className="lg:col-span-5 flex justify-center lg:justify-end">
-                <BlurFade delay={0.18} className="relative w-full max-w-[260px] sm:max-w-[330px] lg:max-w-[350px] lg:translate-y-3">
-                  {/* Subtle layered glow behind the phone frame using palette blue */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -inset-4 rounded-[48px] bg-gradient-to-b from-accent/18 via-raised/40 to-transparent blur-2xl"
-                  />
-
-                  <div className="relative rounded-[36px] sm:rounded-[44px] border-[5px] sm:border-[6px] border-ink/90 dark:border-border-strong bg-surface p-1.5 sm:p-2 shadow-[var(--shadow-float)]">
-                    <BorderBeam
-                      size={160}
-                      duration={8}
-                      borderWidth={2}
-                      borderRadius={42}
-                      colorFrom="var(--accent-light)"
-                      colorTo="var(--accent)"
-                    />
-
-                    {/* Dynamic Island */}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute left-1/2 top-4 z-20 h-6 w-24 -translate-x-1/2 rounded-full bg-ink/95 shadow-sm"
-                    />
-
-                    {/* Inner phone screen with studio car + sky-blue rinse beam render */}
-                    <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[36px] bg-raised/40">
-                      <img
-                        src="/images/hero-car-scan.jpg"
-                        alt="Studio sedan inside a sky-blue SukiWash bay illuminated by a diagonal rinse scanner beam"
-                        fetchPriority="high"
-                        width={960}
-                        height={1280}
-                        className="h-full w-full object-cover object-center"
-                      />
-
-                      {/* Soft top vignette so Dynamic Island sits cleanly */}
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-ink/20 to-transparent"
-                      />
-
-                      {/* Floating live wash-tracker pill anchored inside bottom of phone */}
-                      <div className="absolute inset-x-3 bottom-3 z-10 rounded-[22px] border border-hairline bg-surface/90 p-3.5 backdrop-blur-md shadow-[var(--shadow-sm)]">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-raised text-accent">
-                              <Timer className="size-4 stroke-[1.75]" />
-                            </span>
-                            <div className="min-w-0">
-                              <p className="text-[12.5px] font-semibold text-ink leading-tight truncate">
-                                Live wash tracker
-                              </p>
-                              <p className="text-[11.5px] text-ink-muted truncate">
-                                {activeBayCount > 0
-                                  ? `${activeBayCount} active bays · 30-min slots`
-                                  : 'Real-time bay countdown'}
-                              </p>
-                            </div>
-                          </div>
-                          <span className="rounded-full bg-positive-soft px-2.5 py-1 text-[11px] font-medium text-positive shrink-0">
-                            Open
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </BlurFade>
-              </div>
-            </div>
+              <p className="text-[13.5px] text-ink-muted">
+                Car wash from{' '}
+                <span className="font-mono font-semibold text-ink tabular-nums">
+                  {formatPhp(lowestPackagePrice)}
+                </span>{' '}
+                · Pay at the counter after pickup
+              </p>
+            </BlurFade>
           </div>
+
+          {/* WashMe-style clean horizontal summary strip anchored along hero foot */}
+          <BlurFade delay={0.24} className="pt-8">
+            <dl
+              aria-label="SukiWash at a glance"
+              className="grid grid-cols-2 gap-x-6 gap-y-4 border-t border-white/12 pt-5 sm:grid-cols-4"
+            >
+              <div>
+                <dt className="text-[12px] text-ink-muted">Active wash bays</dt>
+                <dd className="mt-1 font-display text-[20px] sm:text-[22px] font-semibold text-ink tabular-nums">
+                  {activeBayCount > 0 ? (
+                    <>
+                      <NumberTicker value={activeBayCount} /> bays
+                    </>
+                  ) : (
+                    '4 bays'
+                  )}
+                </dd>
+              </div>
+
+              <div>
+                <dt className="text-[12px] text-ink-muted">Open daily</dt>
+                <dd className="mt-1 font-mono text-[15px] sm:text-[17px] font-semibold text-ink tabular-nums">
+                  {hoursSummary}
+                </dd>
+              </div>
+
+              <div>
+                <dt className="text-[12px] text-ink-muted">Branch</dt>
+                <dd className="mt-1 font-display text-[17px] sm:text-[19px] font-semibold text-ink">
+                  Sta. Cruz, Makati
+                </dd>
+              </div>
+
+              <div>
+                <dt className="text-[12px] text-ink-muted">Payment</dt>
+                <dd className="mt-1 font-display text-[17px] sm:text-[19px] font-semibold text-ink">
+                  Cash and QR Ph
+                </dd>
+              </div>
+            </dl>
+          </BlurFade>
         </div>
       </section>
 
@@ -385,7 +327,7 @@ export function HomePage() {
         </div>
       </div>
 
-      {/* Dribbble-inspired Trust Quote Band */}
+      {/* Trust Quote Band */}
       <section className="border-b border-hairline bg-surface/55">
         <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-8 sm:py-14">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
@@ -397,7 +339,7 @@ export function HomePage() {
               </span>
             </h2>
 
-            <div className="flex flex-col items-start gap-3.5 max-w-[390px]">
+            <div className="flex flex-col items-start gap-3.5 max-w-[400px]">
               <div className="flex items-center">
                 <div className="flex -space-x-2.5">
                   {[
@@ -427,28 +369,30 @@ export function HomePage() {
               </div>
 
               <p className="text-[14.5px] sm:text-[15px] leading-[1.55] text-ink-secondary">
-                Consistent hand washes, clear wait times, and spotless bays. Join drivers across
-                Makati who trust SukiWash for a spotless shine every time.
+                Fresh microfiber towels on every panel, pH-neutral snow foam that protects your
+                paint, and clean interior detailing. Stop by once and you will notice the care.
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Interactive SukiWash Product Showcase */}
+      {/* Interactive SukiWash Craft & Service Showcase */}
       <section className="mx-auto max-w-[1440px] px-4 pt-11 pb-4 sm:px-8 sm:pt-20 sm:pb-6 space-y-6 sm:space-y-8">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="max-w-[56ch] space-y-2">
             <h2 className="font-display text-[26px] sm:text-[36px] font-semibold leading-[1.12] tracking-[-0.025em]">
-              Built for faster, clearer car washes
+              How we take care of your car
             </h2>
             <p className="text-[15px] sm:text-[15.5px] text-ink-secondary">
-              Every part of a visit is connected from booking to counter release so you always know
-              where your car stands.
+              Every car goes through the same careful hand-wash routine, from thick pre-wash foam
+              down to the final microfiber dry.
             </p>
           </div>
-          <Link to="/bookings/new" className="w-full sm:w-auto sm:self-start">
-            <InteractiveHoverButton className="w-full sm:w-auto">Check open slots</InteractiveHoverButton>
+          <Link to="/catalog" className="w-full sm:w-auto sm:self-start">
+            <InteractiveHoverButton className="w-full sm:w-auto">
+              Compare all services
+            </InteractiveHoverButton>
           </Link>
         </div>
 
@@ -460,15 +404,18 @@ export function HomePage() {
       </section>
 
       {/* Live Packages & Vehicle-Type Pricing */}
-      <section className="mx-auto max-w-[1440px] px-4 py-12 sm:px-8 sm:py-20 space-y-6 sm:space-y-8">
+      <section
+        id="packages"
+        className="scroll-mt-20 mx-auto max-w-[1440px] px-4 py-12 sm:px-8 sm:py-20 space-y-6 sm:space-y-8"
+      >
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="max-w-[58ch] space-y-2">
             <h2 className="font-display text-[26px] sm:text-[36px] font-semibold leading-[1.12] tracking-[-0.025em]">
-              Wash packages by vehicle size
+              Choose your level of clean
             </h2>
             <p className="text-[15px] sm:text-[15.5px] text-ink-secondary">
-              Prices and estimated durations pulled live from the shop menu. Switch vehicle type to
-              check exact rates.
+              Pick your vehicle size to see exact shop rates and estimated bay times before you
+              book.
             </p>
           </div>
 
@@ -504,7 +451,7 @@ export function HomePage() {
             {[1, 2, 3].map((n) => (
               <div
                 key={n}
-                className="h-64 rounded-[22px] border border-hairline bg-surface p-6 animate-pulse"
+                className="h-80 rounded-[22px] border border-hairline bg-surface p-6 animate-pulse"
               />
             ))}
           </div>
@@ -538,7 +485,6 @@ export function HomePage() {
                   )}
                   <article className="flex h-full flex-col justify-between">
                     <div>
-                      {/* Cohesive 16:10 service photo header */}
                       <div className="relative aspect-[16/10] w-full overflow-hidden bg-deep">
                         <img
                           src={photo.src}
@@ -548,7 +494,6 @@ export function HomePage() {
                           height={500}
                           className="h-full w-full object-cover object-center transition-transform duration-500 ease-[var(--ease-suki)] group-hover:scale-[1.04]"
                         />
-                        {/* Subtle cool slate-blue glaze + bottom blend into card surface */}
                         <div
                           aria-hidden="true"
                           className="pointer-events-none absolute inset-0 bg-gradient-to-t from-surface via-surface/20 to-deep/20"
@@ -557,7 +502,7 @@ export function HomePage() {
                         {isFeatured && (
                           <span className="absolute left-3.5 top-3.5 inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-deep/85 backdrop-blur-md px-3 py-1 text-[11.5px] font-medium text-accent-light">
                             <span className="size-1.5 rounded-full bg-accent" />
-                            Popular choice
+                            Most booked
                           </span>
                         )}
 
@@ -568,11 +513,9 @@ export function HomePage() {
                       </div>
 
                       <div className="p-6 pb-0 space-y-4">
-                        <div className="flex items-baseline justify-between gap-3">
-                          <h3 className="font-display text-[21px] font-semibold text-ink leading-snug">
-                            {service.name}
-                          </h3>
-                        </div>
+                        <h3 className="font-display text-[21px] font-semibold text-ink leading-snug">
+                          {service.name}
+                        </h3>
 
                         <p className="font-mono text-[30px] sm:text-[32px] font-semibold leading-none text-ink tabular-nums">
                           {formatPhp(rate.price)}
@@ -598,12 +541,12 @@ export function HomePage() {
                       >
                         {isFeatured ? (
                           <ShimmerButton className="h-12 sm:h-11 w-full">
-                            Book this package
+                            Book this wash
                             <ArrowRight />
                           </ShimmerButton>
                         ) : (
                           <InteractiveHoverButton className="w-full">
-                            Book this package
+                            Book this wash
                           </InteractiveHoverButton>
                         )}
                       </Link>
@@ -619,30 +562,30 @@ export function HomePage() {
           <div className="rounded-[22px] border border-hairline bg-surface p-6 shadow-[var(--shadow-sm)] space-y-4">
             <div className="flex items-baseline justify-between gap-4">
               <h3 className="font-display text-[19px] font-semibold text-ink">
-                Optional add-ons for {currentType?.name ?? 'your vehicle'}
+                Extra treatments for {currentType?.name ?? 'your car'}
               </h3>
               <Link
                 to="/catalog"
                 className="text-[13.5px] font-medium text-accent hover:underline shrink-0"
               >
-                Full menu
+                Build custom wash
               </Link>
             </div>
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div className="divide-y divide-hairline border-t border-hairline">
               {addons.map(({ service, rate }) => (
                 <div
                   key={service.service_id}
-                  className="flex items-center justify-between gap-4 rounded-[16px] border border-hairline bg-page/75 px-4 py-3.5"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-3.5 first:pt-4 last:pb-0"
                 >
                   <div className="min-w-0">
-                    <p className="text-[14.5px] font-medium text-ink">{service.name}</p>
-                    <p className="text-[13px] text-ink-secondary">{service.inclusions}</p>
+                    <p className="text-[15px] font-medium text-ink">{service.name}</p>
+                    <p className="text-[13.5px] text-ink-secondary">{service.inclusions}</p>
                   </div>
-                  <div className="text-right font-mono text-[14px] tabular-nums shrink-0">
-                    <p className="font-semibold text-ink">{formatPhp(rate.price)}</p>
-                    <p className="text-[12px] text-ink-muted">
+                  <div className="flex items-center gap-4 font-mono text-[14px] tabular-nums shrink-0">
+                    <span className="text-[12.5px] text-ink-muted">
                       +{formatDuration(rate.duration_minutes)}
-                    </p>
+                    </span>
+                    <span className="font-semibold text-ink">+{formatPhp(rate.price)}</span>
                   </div>
                 </div>
               ))}
@@ -651,12 +594,12 @@ export function HomePage() {
         )}
       </section>
 
-      {/* How it works + Operating Hours */}
+      {/* How a visit runs + Operating Hours */}
       <section className="border-t border-hairline bg-surface/65">
         <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-8 sm:py-20 grid grid-cols-1 gap-10 lg:gap-12 lg:grid-cols-12">
           <div className="lg:col-span-7 space-y-6">
             <h2 className="font-display text-[28px] sm:text-[34px] font-semibold leading-[1.12] tracking-[-0.025em]">
-              How a visit runs
+              How a wash works
             </h2>
             <div className="space-y-3">
               {HOW_IT_WORKS.map((item) => (
@@ -680,7 +623,7 @@ export function HomePage() {
 
           <div className="lg:col-span-5 space-y-6">
             <h2 className="font-display text-[28px] sm:text-[34px] font-semibold leading-[1.12] tracking-[-0.025em]">
-              Shop hours and rules
+              Shop hours and booking rules
             </h2>
             <div className="rounded-[22px] border border-hairline bg-surface p-6 shadow-[var(--shadow-sm)] space-y-5">
               <dl className="divide-y divide-hairline text-[14px]">
@@ -736,17 +679,17 @@ export function HomePage() {
                   About SukiWash
                 </h2>
                 <p className="text-[15px] sm:text-[15.5px] leading-[1.6] text-ink-secondary max-w-[58ch]">
-                  SukiWash is a neighborhood car wash in Brgy. Sta. Cruz, Makati City built around
-                  careful hand washes, pH-neutral snow foam, and honest bay timing. Whether you book
-                  a 30-minute slot ahead of your errand or pull in as a walk-in, you can follow
-                  every step from counter check-in to pickup right from your phone.
+                  SukiWash is a neighborhood car wash in Brgy. Sta. Cruz, Makati City focused on
+                  careful hand washes. We use pH-neutral snow foam, separate wheel brushes, and
+                  clean microfiber towels so daily commuters and family cars leave spotless without
+                  rushing the finish.
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-3 border-t border-hairline text-[13.5px] text-ink-secondary">
-                <span className="font-medium text-ink">Hand wash and microfiber dry</span>
-                <span>Live countdown timer</span>
-                <span>Cash and QR Ph at counter</span>
+                <span className="font-medium text-ink">pH-neutral snow foam</span>
+                <span>Fresh microfiber hand dry</span>
+                <span>Hand-applied carnauba wax</span>
               </div>
             </div>
 
@@ -795,23 +738,23 @@ export function HomePage() {
           <div className="relative z-10 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
             <div className="max-w-[52ch] space-y-2">
               <h2 className="font-display text-[26px] sm:text-[36px] font-semibold leading-[1.1] tracking-[-0.025em] text-ink">
-                Ready for a spotless drive?
+                Ready for a proper wash?
               </h2>
               <p className="text-[15px] sm:text-[15.5px] text-ink-secondary">
-                Reserve an open wash bay in under a minute and track your car from counter check-in
-                to ready for pickup.
+                Pick your package and hold an open bay in Sta. Cruz, Makati, or pull in anytime
+                between 7:00 AM and 7:00 PM.
               </p>
             </div>
             <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 shrink-0">
               <Link to="/bookings/new" className="w-full sm:w-auto">
                 <ShimmerButton className="h-12 sm:h-11 w-full sm:w-auto">
-                  Book a wash
+                  Book your car wash
                   <ArrowRight />
                 </ShimmerButton>
               </Link>
               <Link to="/catalog" className="w-full sm:w-auto">
                 <InteractiveHoverButton className="w-full sm:w-auto">
-                  Explore packages
+                  View all services
                 </InteractiveHoverButton>
               </Link>
             </div>
