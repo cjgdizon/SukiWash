@@ -325,7 +325,7 @@ export function PublicShell({
           showMobileBottomNav && 'pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0',
         )}
       >
-        <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-5 py-7 text-[13.5px] text-ink-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-5 py-7 text-[13.5px] text-ink-muted sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:pr-24">
           <div className="space-y-1.5">
             <BrandMark />
             <p className="text-[13px] text-ink-secondary">

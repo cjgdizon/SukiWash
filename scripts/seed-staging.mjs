@@ -5,9 +5,20 @@ loadEnv({ path: '.env.local' });
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const SEED_DEFAULT_PASSWORD = process.env.SEED_DEFAULT_PASSWORD;
+
+if (process.env.ALLOW_STAGING_SEED !== 'true') {
+  console.error('Refusing to seed: set ALLOW_STAGING_SEED=true to confirm target is a non-production staging database.');
+  process.exit(1);
+}
 
 if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
   console.error('Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env.local');
+  process.exit(1);
+}
+
+if (!SEED_DEFAULT_PASSWORD || SEED_DEFAULT_PASSWORD.length < 8) {
+  console.error('Missing SEED_DEFAULT_PASSWORD (minimum 8 characters) in environment.');
   process.exit(1);
 }
 
@@ -18,7 +29,7 @@ const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
 const STAGING_USERS = [
   {
     email: 'owner@sukiwash.test',
-    password: 'SukiOwner!2026',
+    password: process.env.SEED_OWNER_PASSWORD || SEED_DEFAULT_PASSWORD,
     role: 'owner',
     displayName: 'L. Villanueva',
     fullName: 'L. Villanueva',
@@ -26,7 +37,7 @@ const STAGING_USERS = [
   },
   {
     email: 'cashier@sukiwash.test',
-    password: 'SukiCashier!2026',
+    password: process.env.SEED_CASHIER_PASSWORD || SEED_DEFAULT_PASSWORD,
     role: 'cashier',
     displayName: 'A. Reyes',
     fullName: 'A. Reyes',
@@ -34,7 +45,7 @@ const STAGING_USERS = [
   },
   {
     email: 'attendant1@sukiwash.test',
-    password: 'SukiAttend1!2026',
+    password: process.env.SEED_ATTENDANT_PASSWORD || SEED_DEFAULT_PASSWORD,
     role: 'attendant',
     displayName: 'R. Dela Cruz',
     fullName: 'R. Dela Cruz',
@@ -42,7 +53,7 @@ const STAGING_USERS = [
   },
   {
     email: 'attendant2@sukiwash.test',
-    password: 'SukiAttend2!2026',
+    password: process.env.SEED_ATTENDANT_PASSWORD || SEED_DEFAULT_PASSWORD,
     role: 'attendant',
     displayName: 'J. Mendoza',
     fullName: 'J. Mendoza',
@@ -50,7 +61,7 @@ const STAGING_USERS = [
   },
   {
     email: 'customer.a@sukiwash.test',
-    password: 'SukiCustA!2026',
+    password: process.env.SEED_CUSTOMER_PASSWORD || SEED_DEFAULT_PASSWORD,
     role: 'customer',
     displayName: 'M. Santos',
     fullName: 'Maria Santos',
@@ -58,7 +69,7 @@ const STAGING_USERS = [
   },
   {
     email: 'customer.b@sukiwash.test',
-    password: 'SukiCustB!2026',
+    password: process.env.SEED_CUSTOMER_PASSWORD || SEED_DEFAULT_PASSWORD,
     role: 'customer',
     displayName: 'K. Bautista',
     fullName: 'Kenji Bautista',

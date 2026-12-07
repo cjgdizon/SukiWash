@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Calendar, Check, Clock, Loader2, Plus } from 'lucide-react';
+import { CarModelDatalist } from '@/components/suki/car-model-datalist';
 import { PlateBadge } from '@/components/suki/plate-badge';
 import { PublicShell } from '@/components/suki/public-shell';
 import {
@@ -400,10 +401,12 @@ export function BookWashPage() {
                       <Label htmlFor="q-model">Model</Label>
                       <Input
                         id="q-model"
+                        list="car-models-list"
                         value={quickModel}
                         onChange={(e) => setQuickModel(e.target.value)}
                         placeholder="Toyota Vios"
                       />
+                      <CarModelDatalist />
                     </div>
                     <div className="space-y-1">
                       <Label htmlFor="q-type">Size</Label>

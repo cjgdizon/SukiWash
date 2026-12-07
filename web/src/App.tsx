@@ -11,6 +11,7 @@ import { HomePage } from '@/pages/HomePage';
 import { LoginPage } from '@/pages/LoginPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ProfilePage } from '@/pages/ProfilePage';
+import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
 import { SignupPage } from '@/pages/SignupPage';
 import { StylePreviewPage } from '@/pages/StylePreviewPage';
 
@@ -78,6 +79,7 @@ export function App() {
                   <Route path="/catalog" element={<CatalogPage />} />
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/signup" element={<SignupPage />} />
+                  <Route path="/reset-password" element={<ResetPasswordPage />} />
                   <Route path="/style-preview" element={<StylePreviewPage />} />
 
                   {/* Shared authenticated profile */}

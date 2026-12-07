@@ -113,6 +113,13 @@ export function StaffShell({
             <div className="flex h-14 items-center justify-between px-4">
               <BrandMark />
               <div className="flex items-center gap-1">
+                <Link
+                  to="/profile"
+                  aria-label="Profile"
+                  className="inline-flex size-8 items-center justify-center rounded-full text-ink-secondary hover:bg-raised hover:text-ink"
+                >
+                  <User className="size-4 stroke-[1.5]" />
+                </Link>
                 <Button variant="ghost" size="icon" onClick={handleSignOut} aria-label="Sign out">
                   <LogOut />
                 </Button>

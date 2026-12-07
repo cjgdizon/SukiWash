@@ -7,9 +7,11 @@ import { BlurFade } from '@/components/ui/blur-fade';
 import { BorderBeam } from '@/components/ui/border-beam';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PasswordInput } from '@/components/ui/password-input';
 import { ShimmerButton } from '@/components/ui/shimmer-button';
 import { roleHomePath, useAuth } from '@/lib/auth';
 import { formatRpcError } from '@/lib/errors';
+import { supabase } from '@/lib/supabase';
 
 export function LoginPage() {
   const { signIn } = useAuth();
@@ -19,6 +21,8 @@ export function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [resetMode, setResetMode] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -27,6 +31,17 @@ export function LoginPage() {
     setError(null);
     setSubmitting(true);
     try {
+      if (resetMode) {
+        if (!supabase) throw new Error('Supabase is not configured.');
+        const { error: resetErr } = await supabase.auth.resetPasswordForEmail(
+          email.trim().toLowerCase(),
+          { redirectTo: `${window.location.origin}/reset-password` },
+        );
+        if (resetErr) throw resetErr;
+        setResetSent(true);
+        return;
+      }
+
       const account = await signIn(email, password);
       const role = account?.role;
       // Staff always route to their operational screen; customers return to requested page or /bookings
@@ -65,11 +80,13 @@ export function LoginPage() {
           />
           <div className="space-y-1.5">
             <h1 className="font-display text-[30px] font-semibold leading-tight tracking-[-0.025em]">
-              Sign in to SukiWash
+              {resetMode ? 'Reset your password' : 'Sign in to SukiWash'}
             </h1>
-            <p className="text-[14px] text-ink-secondary">
-              Use your customer or staff account. You will be routed to your view automatically.
-            </p>
+            {resetMode && (
+              <p className="text-[14px] text-ink-secondary">
+                Enter your account email and we will send a link to create a new password.
+              </p>
+            )}
           </div>
 
           {error && (
@@ -78,6 +95,15 @@ export function LoginPage() {
               className="rounded-[10px] border border-negative/25 bg-negative-soft px-3.5 py-2.5 text-[13px] text-negative"
             >
               {error}
+            </div>
+          )}
+
+          {resetSent && resetMode && (
+            <div
+              role="status"
+              className="rounded-[10px] border border-positive/25 bg-positive-soft px-3.5 py-2.5 text-[13px] text-positive"
+            >
+              If an account exists for that email, a password reset link has been sent. Check your inbox or spam folder.
             </div>
           )}
 
@@ -95,29 +121,59 @@ export function LoginPage() {
               />
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="login-password">Password</Label>
-              <Input
-                id="login-password"
-                type="password"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
-              />
-            </div>
+            {!resetMode && (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="login-password">Password</Label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetMode(true);
+                      setResetSent(false);
+                      setError(null);
+                    }}
+                    className="text-[12px] font-medium text-accent hover:underline cursor-pointer"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+                <PasswordInput
+                  id="login-password"
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                />
+              </div>
+            )}
 
             <ShimmerButton type="submit" className="h-12 sm:h-11 w-full" disabled={submitting}>
               {submitting ? (
                 <>
                   <Loader2 className="animate-spin" />
-                  Signing in
+                  {resetMode ? 'Sending link' : 'Signing in'}
                 </>
+              ) : resetMode ? (
+                'Send reset link'
               ) : (
                 'Sign in'
               )}
             </ShimmerButton>
+
+            {resetMode && (
+              <button
+                type="button"
+                onClick={() => {
+                  setResetMode(false);
+                  setResetSent(false);
+                  setError(null);
+                }}
+                className="w-full text-center text-[13px] font-medium text-ink-secondary hover:text-ink cursor-pointer"
+              >
+                Back to sign in
+              </button>
+            )}
           </form>
 
           <div className="border-t border-hairline pt-4 text-[13px] text-ink-secondary">
@@ -125,9 +181,6 @@ export function LoginPage() {
             <Link to="/signup" className="font-medium text-accent hover:underline">
               Create a customer account
             </Link>
-            <p className="mt-1.5 text-[12px] text-ink-muted">
-              Staff accounts for cashiers and attendants are issued by the shop owner.
-            </p>
           </div>
         </div>
         </BlurFade>

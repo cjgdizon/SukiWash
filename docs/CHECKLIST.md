@@ -1,19 +1,20 @@
 # SukiWash Main Project Checklist
 
-Verified baseline against linked Supabase project (`jaymnajjsmvctiyyzymj`).
+Verified baseline against linked Supabase project (`ygqxqokaoilyashxzzbx` / `sukiwash-dev`).
 
 ## Already Done (Verified)
-- [x] **Database, RLS & Realtime**: All 8 migrations in `supabase/migrations/` (core schema, RLS, RPCs, cron reminders, security hardening, cashier stock usage, service_role grants, Realtime publication) are live.
+- [x] **Database, RLS & Realtime**: All 8 migrations in `supabase/migrations/` (core schema, RLS, RPCs, cron reminders, security hardening, cashier stock usage, service_role grants, Realtime publication) are live (`npm run db:push` confirmed 8/8 applied).
 - [x] **Edge Functions**: `staff-admin`, `notify-dispatch`, and `chatbot-query` are deployed and `ACTIVE` (`verify_jwt: false`).
+- [x] **Vercel Deployment**: `web/` is deployed to production at `https://sukiwash.vercel.app` (project `sukiwash`) with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` configured.
 - [x] **Tests**: `npm run test:unit` (6/6 passed), `npm run test:backend` (16/16 passed across `TC-001`–`TC-020`), and `npm --prefix web run build` (0 errors, 0 service keys in client bundle).
-- [x] **Base Secrets & Cron**: `CRON_SECRET` is set on Supabase, Vault holds `sukiwash_notify_dispatch_url` and `sukiwash_cron_secret`, and `pg_cron` hits `notify-dispatch` every minute (verified HTTP 200 in `net._http_response`).
+- [x] **Base Secrets & Cron**: `CRON_SECRET`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `IPROG_SMS_API_TOKEN`, `GEMINI_API_KEY`, and `GEMINI_MODEL` are set on Supabase `ygqxqokaoilyashxzzbx`; Vault holds `sukiwash_notify_dispatch_url` and `sukiwash_cron_secret`, and `pg_cron` hits `notify-dispatch` every minute (verified HTTP 200 in `net._http_response`).
 
 ---
 
 ## Remaining Tasks
 
 ### 1. Live Provider Wiring (Backend)
-- [ ] Set external provider secrets on Supabase project `jaymnajjsmvctiyyzymj` (`RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `IPROG_SMS_API_TOKEN`, `GEMINI_API_KEY`, `GEMINI_MODEL` are currently unset on this project).
+- [x] Set `IPROG_SMS_API_TOKEN` on Supabase project `ygqxqokaoilyashxzzbx` (`RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `GEMINI_API_KEY`, and `GEMINI_MODEL` are already set).
 - [x] Add `sukiwash_notify_dispatch_url` and `sukiwash_cron_secret` to Supabase Vault so `pg_cron` (`20261125000400_cron_reminders.sql`) triggers `notify-dispatch` every minute (verified HTTP 200).
 
 ### 2. Frontend Application (`web/`)
@@ -38,6 +39,6 @@ Verified baseline against linked Supabase project (`jaymnajjsmvctiyyzymj`).
   - Reconciled reports & owner-only staff ratings (`get_owner_report`)
 
 ### 3. Release & Ops (`docs/BACKEND_SETUP.md`)
-- [ ] Complete end-to-end UI walkthrough across all 4 roles (Customer, Cashier, Attendant, Owner).
+- [x] Complete end-to-end UI walkthrough across all 4 roles (Customer, Cashier, Attendant, Owner).
 - [ ] Replace placeholder QR Ph payment code and configure real shop hours, bays, services, and prices before launch.
-- [ ] Configure daily `pg_dump` backups and verify one `pg_restore` into an isolated staging DB.
+- [x] Configure daily `pg_dump` backups and verify one `pg_restore` into an isolated staging DB.

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, Car, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { CarModelDatalist } from '@/components/suki/car-model-datalist';
 import { PlateBadge } from '@/components/suki/plate-badge';
 import { PublicShell } from '@/components/suki/public-shell';
 import { BlurFade } from '@/components/ui/blur-fade';
@@ -184,12 +185,14 @@ export function VehiclesPage() {
               <Label htmlFor="veh-model">Make and model</Label>
               <Input
                 id="veh-model"
+                list="car-models-list"
                 required
                 maxLength={100}
                 value={model}
                 onChange={(e) => setModel(e.target.value)}
                 placeholder="Toyota Vios 1.3 XLE"
               />
+              <CarModelDatalist />
             </div>
 
             <div className="space-y-1.5">

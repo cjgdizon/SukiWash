@@ -7,6 +7,7 @@ import { BlurFade } from '@/components/ui/blur-fade';
 import { BorderBeam } from '@/components/ui/border-beam';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PasswordInput } from '@/components/ui/password-input';
 import { ShimmerButton } from '@/components/ui/shimmer-button';
 import { useAuth } from '@/lib/auth';
 import { formatRpcError } from '@/lib/errors';
@@ -30,8 +31,8 @@ export function SignupPage() {
       setError('Enter a valid Philippine mobile number (for example 0917 555 0142) for SMS updates.');
       return;
     }
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters.');
+    if (password.length < 8 || !/[a-zA-Z]/.test(password) || !/\d/.test(password)) {
+      setError('Password must be at least 8 characters and include both letters and numbers.');
       return;
     }
 
@@ -128,15 +129,14 @@ export function SignupPage() {
 
             <div className="space-y-1.5">
               <Label htmlFor="signup-password">Password</Label>
-              <Input
+              <PasswordInput
                 id="signup-password"
-                type="password"
                 required
-                minLength={6}
+                minLength={8}
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 6 characters"
+                placeholder="At least 8 characters"
               />
             </div>
 

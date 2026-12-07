@@ -21,6 +21,9 @@ export async function resolveUserClient(
   if (error || !data?.user) {
     return { ok: false, error: 'Invalid or expired session', status: 401 };
   }
+  if (data.user.banned_until && new Date(data.user.banned_until).getTime() > Date.now()) {
+    return { ok: false, error: 'Account is suspended', status: 401 };
+  }
   return { ok: true, userId: data.user.id, client };
 }
 

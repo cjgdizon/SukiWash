@@ -836,7 +836,7 @@ export function CashierBoardPage() {
     >
       {view === 'supplies' ? (
         /* DEDICATED CASHIER SUPPLIES INVENTORY VIEW */
-        <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 space-y-6">
+        <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 space-y-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div className="space-y-1">
               <h1 className="font-display text-[28px] font-medium tracking-[-0.02em] text-ink">
@@ -994,10 +994,10 @@ export function CashierBoardPage() {
               )}
             </aside>
           </div>
-        </div>
+        </main>
       ) : (
         /* MAIN CASHIER TODAY BOARD */
-        <div className="mx-auto max-w-[1520px] px-4 py-6 sm:px-6">
+        <main className="mx-auto max-w-[1520px] px-4 py-6 sm:px-6">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
             {/* Left: Spacious pipeline filter + wide visit sections */}
             <div className="lg:col-span-8 space-y-6">
@@ -1013,7 +1013,10 @@ export function CashierBoardPage() {
                   return (
                     <button
                       type="button"
-                      onClick={() => setStageFilter('all_active')}
+                      onClick={() => {
+                        if (stageFilter !== 'all_active') setSelected(null);
+                        setStageFilter('all_active');
+                      }}
                       className={cn(
                         'rounded-[18px] border px-4 py-3 text-left transition-[border-color,background-color] duration-150 cursor-pointer',
                         isAllActive
@@ -1039,7 +1042,10 @@ export function CashierBoardPage() {
                     <button
                       key={lane.key}
                       type="button"
-                      onClick={() => setStageFilter(lane.key)}
+                      onClick={() => {
+                        if (stageFilter !== lane.key) setSelected(null);
+                        setStageFilter(lane.key);
+                      }}
                       className={cn(
                         'rounded-[18px] border px-4 py-3 text-left transition-[border-color,background-color] duration-150 cursor-pointer',
                         isActive
@@ -1595,7 +1601,8 @@ export function CashierBoardPage() {
                             (pm) => pm.method_id === activeMethodId,
                           );
                           const isQrPayment = Boolean(
-                            activeMethod?.name.toLowerCase().includes('qr'),
+                            activeMethod?.qr_image_data ||
+                              activeMethod?.name.toLowerCase().includes('qr'),
                           );
                           const missingQrRef = isQrPayment && !paymentRef.trim();
 
@@ -1630,15 +1637,28 @@ export function CashierBoardPage() {
                                     Scan with GCash, Maya, or any QR Ph app
                                   </p>
                                   <div className="rounded-[10px] border border-hairline bg-white p-2.5">
-                                    <QRCodeSVG
-                                      value={`SUKIWASH-QRPH|JOB:${selectedJob.job_id.slice(0, 8).toUpperCase()}|PHP:${total.toFixed(2)}`}
-                                      size={148}
-                                      level="M"
-                                      marginSize={2}
-                                      bgColor="#ffffff"
-                                      fgColor="#0f1d28"
-                                    />
+                                    {activeMethod?.qr_image_data ? (
+                                      <img
+                                        src={activeMethod.qr_image_data}
+                                        alt={`${activeMethod.name} QR code`}
+                                        className="h-[148px] w-[148px] object-contain"
+                                      />
+                                    ) : (
+                                      <QRCodeSVG
+                                        value={`SUKIWASH-QRPH|JOB:${selectedJob.job_id.slice(0, 8).toUpperCase()}|PHP:${total.toFixed(2)}`}
+                                        size={148}
+                                        level="M"
+                                        marginSize={2}
+                                        bgColor="#ffffff"
+                                        fgColor="#0f1d28"
+                                      />
+                                    )}
                                   </div>
+                                  {!activeMethod?.qr_image_data && (
+                                    <p className="text-[11px] text-amber-600 dark:text-amber-400">
+                                      Placeholder QR — upload your real QR in Shop and catalog → Payment methods.
+                                    </p>
+                                  )}
                                   <p className="font-mono text-[15px] font-medium text-ink tabular-nums">
                                     Amount due: {formatPhp(total)}
                                   </p>
@@ -1753,7 +1773,7 @@ export function CashierBoardPage() {
               </div>
             </aside>
           </div>
-        </div>
+        </main>
       )}
 
       {/* QR / Code Check-in Modal */}

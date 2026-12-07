@@ -251,11 +251,11 @@ export function OwnerReportsPage() {
               <span className="font-mono text-[12px] text-ink-muted tabular-nums">PHP</span>
             </div>
 
-            <div className="h-[300px] w-full flex-1">
+            <div className="h-[300px] w-full">
               {isLoading ? (
                 <div className="h-full w-full rounded-[10px] bg-raised/50 animate-pulse" />
               ) : (
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height={300}>
                   <BarChart data={dailySeries} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                     <CartesianGrid
                       stroke="var(--border-hairline)"

@@ -1,0 +1,100 @@
+name: Daily Supabase Backup
+
+permissions:
+  contents: read
+
+on:
+  schedule:
+    - cron: '0 18 * * *' # 02:00 AM Asia/Manila
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Run and encrypt pg_dump
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "SUPABASE_DB_URL secret is not set" >&2
+            exit 1
+          fi
+          if [ -z "$BACKUP_ENCRYPTION_KEY" ]; then
+            echo "BACKUP_ENCRYPTION_KEY secret is not set" >&2
+            exit 1
+          fi
+          mkdir -p backups
+          DUMP_PATH="backups/sukiwash_$(date -u +%Y%m%d).dump"
+          pg_dump --format=custom --no-owner --no-privileges "$SUPABASE_DB_URL" -f "$DUMP_PATH"
+          printf '%s' "$BACKUP_ENCRYPTION_KEY" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 -o "${DUMP_PATH}.gpg" "$DUMP_PATH"
+          rm -f "$DUMP_PATH"
+
+      - name: Upload encrypted backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sukiwash-db-backup-${{ github.run_id }}
+          path: backups/*.dump.gpg
+          retention-days: 30
+
+  verify-restore:
+    needs: backup
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_test_password
+          POSTGRES_DB: sukiwash_restore_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+        ports:
+          - 5432:5432
+    steps:
+      - name: Download backup artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: sukiwash-db-backup-${{ github.run_id }}
+          path: backups
+
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Decrypt and verify pg_restore into isolated Postgres 17 DB
+        env:
+          PGPASSWORD: postgres_test_password
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+        run: |
+          ENC_FILE=$(ls -1 backups/*.dump.gpg | head -n 1)
+          DUMP_FILE="${ENC_FILE%.gpg}"
+          printf '%s' "$BACKUP_ENCRYPTION_KEY" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --decrypt -o "$DUMP_FILE" "$ENC_FILE"
+          echo "Testing restore of $DUMP_FILE"
+          psql -h 127.0.0.1 -U postgres -d sukiwash_restore_test -v ON_ERROR_STOP=1 -c "
+            DO \$\$
+            DECLARE r text;
+            BEGIN
+              FOREACH r IN ARRAY ARRAY['anon','authenticated','service_role','supabase_admin','supabase_auth_admin','authenticator','dashboard_user'] LOOP
+                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
+                  EXECUTE format('CREATE ROLE %I NOLOGIN', r);
+                END IF;
+              END LOOP;
+            END \$\$;
+            CREATE EXTENSION IF NOT EXISTS pgcrypto;
+          "
+          pg_restore --no-owner --no-privileges --schema=auth --schema=public -h 127.0.0.1 -U postgres -d sukiwash_restore_test "$DUMP_FILE"
+          rm -f "$DUMP_FILE"
+          psql -h 127.0.0.1 -U postgres -d sukiwash_restore_test -v ON_ERROR_STOP=1 -c "
+            SELECT
+              (SELECT count(*) FROM public.accounts) AS accounts,
+              (SELECT count(*) FROM public.services) AS services,
+              (SELECT count(*) FROM public.bookings) AS bookings,
+              (SELECT count(*) FROM public.payments) AS payments;
+          "
