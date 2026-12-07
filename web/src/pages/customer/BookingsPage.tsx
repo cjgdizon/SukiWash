@@ -11,10 +11,13 @@ import {
   type SukiTicketData,
 } from '@/components/suki/suki-ticket';
 import { WashTracker, type TrackerStage } from '@/components/suki/wash-tracker';
+import { AnimatedGridPattern } from '@/components/ui/animated-grid-pattern';
+import { BlurFade } from '@/components/ui/blur-fade';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ShimmerButton } from '@/components/ui/shimmer-button';
 import { useToast } from '@/components/ui/toast';
 import { useCatalog } from '@/hooks/use-catalog';
 import { useRealtimeSync } from '@/hooks/use-realtime-sync';
@@ -362,23 +365,33 @@ export function BookingsPage() {
 
   return (
     <PublicShell>
-      <main className="mx-auto max-w-[1120px] px-5 py-8 sm:px-8 sm:py-10 space-y-10">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-1">
-            <h1 className="font-display text-[30px] sm:text-[34px] font-medium leading-tight tracking-[-0.02em]">
-              My bookings
-            </h1>
-            <p className="text-[15px] text-ink-secondary">
-              Updates live as soon as you book, check in, enter the wash bay, or finish pickup.
-            </p>
+      <div className="relative overflow-hidden">
+        <AnimatedGridPattern
+          width={52}
+          height={52}
+          numSquares={16}
+          maxOpacity={0.12}
+          className="opacity-60 [mask-image:radial-gradient(600px_circle_at_top_right,white,transparent)]"
+        />
+      <main className="relative z-10 mx-auto max-w-[1120px] px-5 py-8 sm:px-8 sm:py-10 space-y-10">
+        <BlurFade delay={0.04}>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className="space-y-1">
+              <h1 className="font-display text-[32px] sm:text-[38px] font-semibold leading-tight tracking-[-0.025em]">
+                My bookings
+              </h1>
+              <p className="text-[15px] text-ink-secondary">
+                Updates live as soon as you book, check in, enter the wash bay, or finish pickup.
+              </p>
+            </div>
+            <Link to="/bookings/new">
+              <ShimmerButton>
+                <Plus />
+                Book a wash
+              </ShimmerButton>
+            </Link>
           </div>
-          <Link to="/bookings/new">
-            <Button variant="primary">
-              <Plus />
-              Book a wash
-            </Button>
-          </Link>
-        </div>
+        </BlurFade>
 
         {/* Live Wash Tracker section */}
         {featuredJob && (
@@ -571,7 +584,7 @@ export function BookingsPage() {
             </div>
 
             {completedEntries.length > 0 && (
-              <div className="inline-flex rounded-[9px] border border-hairline bg-surface p-0.5 text-[12px]">
+              <div className="inline-flex rounded-full border border-hairline bg-surface p-1 text-[12px] shadow-[var(--shadow-sm)]">
                 {(
                   [
                     ['all', 'All'],
@@ -584,9 +597,9 @@ export function BookingsPage() {
                     type="button"
                     onClick={() => setCompletedFilter(key)}
                     className={cn(
-                      'rounded-[7px] px-2.5 py-1 font-medium cursor-pointer transition-colors duration-150',
+                      'rounded-full px-3 py-1 font-medium cursor-pointer transition-colors duration-150',
                       completedFilter === key
-                        ? 'bg-raised text-ink'
+                        ? 'bg-accent text-accent-foreground'
                         : 'text-ink-muted hover:text-ink',
                     )}
                   >
@@ -628,6 +641,7 @@ export function BookingsPage() {
           )}
         </section>
       </main>
+      </div>
 
       {/* Reschedule dialog */}
       <Dialog

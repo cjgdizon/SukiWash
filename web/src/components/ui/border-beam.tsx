@@ -6,20 +6,22 @@ interface BorderBeamProps {
   size?: number;
   duration?: number;
   borderWidth?: number;
+  borderRadius?: number;
   colorFrom?: string;
   colorTo?: string;
 }
 
 /**
- * Magic UI BorderBeam — reserved exclusively for the "Ready for pickup" state
- * in the customer live wash tracker so that one moment stands out cleanly.
+ * Magic UI BorderBeam — luminous perimeter sweep for showcase frames,
+ * featured wash tiers, and "Ready for pickup" highlights.
  */
 export function BorderBeam({
   className,
-  size = 110,
+  size = 120,
   duration = 7,
   borderWidth = 1.5,
-  colorFrom = 'var(--positive)',
+  borderRadius = 20,
+  colorFrom = 'var(--accent-light)',
   colorTo = 'var(--accent)',
 }: BorderBeamProps) {
   return (
@@ -38,7 +40,7 @@ export function BorderBeam({
         style={
           {
             width: `${size}px`,
-            offsetPath: 'rect(0 auto auto 0 round 14px)',
+            offsetPath: `rect(0 auto auto 0 round ${borderRadius}px)`,
             background: `linear-gradient(to left, ${colorFrom}, ${colorTo}, transparent)`,
             animation: `border-beam-move ${duration}s linear infinite`,
           } as CSSProperties

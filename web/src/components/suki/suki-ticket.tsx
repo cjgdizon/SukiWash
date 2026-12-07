@@ -112,7 +112,7 @@ export function SukiTicket({
         onClick={onSelect}
         style={backdropStyle}
         className={cn(
-          'ticket-surface relative w-full text-left rounded-[12px] overflow-visible',
+          'ticket-surface relative w-full text-left rounded-[16px] overflow-visible',
           'transition-[border-color,background-color] duration-150 ease-[var(--ease-suki)]',
           onSelect && 'cursor-pointer hover:border-border-strong',
           selected && 'border-ink/45 bg-raised/55',

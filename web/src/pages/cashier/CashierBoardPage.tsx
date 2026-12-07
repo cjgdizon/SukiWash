@@ -764,12 +764,12 @@ export function CashierBoardPage() {
       roleLabel="Cashier"
       headerRight={
         <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-[9px] border border-hairline bg-surface p-0.5">
+          <div className="inline-flex rounded-full border border-hairline bg-surface p-1 shadow-[var(--shadow-sm)]">
             <button
               type="button"
               onClick={() => setView('board')}
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-[7px] px-2.5 py-1 text-[13px] font-medium cursor-pointer transition-colors duration-150',
+                'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium cursor-pointer transition-colors duration-150',
                 view === 'board'
                   ? 'bg-accent text-accent-foreground'
                   : 'text-ink-secondary hover:text-ink',
@@ -782,7 +782,7 @@ export function CashierBoardPage() {
               type="button"
               onClick={() => setView('supplies')}
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-[7px] px-2.5 py-1 text-[13px] font-medium cursor-pointer transition-colors duration-150',
+                'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium cursor-pointer transition-colors duration-150',
                 view === 'supplies'
                   ? 'bg-accent text-accent-foreground'
                   : 'text-ink-secondary hover:text-ink',
@@ -801,7 +801,7 @@ export function CashierBoardPage() {
           <button
             type="button"
             onClick={() => setSummaryOpen(true)}
-            className="hidden xl:inline-flex h-8 items-center gap-2 rounded-[8px] border border-hairline bg-surface px-3 text-[13px] hover:bg-raised cursor-pointer"
+            className="hidden xl:inline-flex h-9 items-center gap-2 rounded-full border border-hairline bg-surface px-3.5 text-[13px] hover:bg-raised cursor-pointer transition-colors duration-150"
           >
             <Receipt className="size-3.5 text-ink-muted stroke-[1.5]" />
             <span className="font-mono font-medium text-ink tabular-nums">
@@ -813,17 +813,18 @@ export function CashierBoardPage() {
             </span>
           </button>
 
-          <Button variant="secondary" size="sm" onClick={() => setWalkinOpen(true)}>
+          <Button variant="secondary" size="sm" className="rounded-full h-9 px-3.5" onClick={() => setWalkinOpen(true)}>
             <UserPlus />
             <span className="hidden sm:inline">Walk-in</span>
           </Button>
-          <Button variant="primary" size="sm" onClick={() => setScannerOpen(true)}>
+          <Button variant="primary" size="sm" className="rounded-full h-9 px-3.5" onClick={() => setScannerOpen(true)}>
             <QrCode />
             <span>Scan</span>
           </Button>
           <Button
             variant="ghost"
             size="icon"
+            className="rounded-full"
             onClick={() => void refetch()}
             aria-label="Refresh board"
             title="Refresh board"
@@ -1014,10 +1015,10 @@ export function CashierBoardPage() {
                       type="button"
                       onClick={() => setStageFilter('all_active')}
                       className={cn(
-                        'rounded-[12px] border px-3.5 py-3 text-left transition-[border-color,background-color] duration-150 cursor-pointer',
+                        'rounded-[18px] border px-4 py-3 text-left transition-[border-color,background-color] duration-150 cursor-pointer',
                         isAllActive
-                          ? 'border-ink/40 bg-surface shadow-[var(--shadow-sm)]'
-                          : 'border-hairline bg-surface/70 hover:border-border-strong hover:bg-surface',
+                          ? 'border-ink/40 bg-raised/55 shadow-[var(--shadow-sm)]'
+                          : 'border-hairline bg-surface/80 hover:border-border-strong hover:bg-surface',
                       )}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -1040,10 +1041,10 @@ export function CashierBoardPage() {
                       type="button"
                       onClick={() => setStageFilter(lane.key)}
                       className={cn(
-                        'rounded-[12px] border px-3.5 py-3 text-left transition-[border-color,background-color] duration-150 cursor-pointer',
+                        'rounded-[18px] border px-4 py-3 text-left transition-[border-color,background-color] duration-150 cursor-pointer',
                         isActive
-                          ? 'border-ink/40 bg-surface shadow-[var(--shadow-sm)]'
-                          : 'border-hairline bg-surface/70 hover:border-border-strong hover:bg-surface',
+                          ? 'border-ink/40 bg-raised/55 shadow-[var(--shadow-sm)]'
+                          : 'border-hairline bg-surface/80 hover:border-border-strong hover:bg-surface',
                       )}
                     >
                       <div className="flex items-center justify-between gap-2">

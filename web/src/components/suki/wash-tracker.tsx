@@ -50,12 +50,12 @@ export function WashTracker({
   return (
     <section
       className={cn(
-        'relative overflow-hidden rounded-[14px] border border-hairline bg-surface p-5 shadow-[var(--shadow-sm)]',
+        'relative overflow-hidden rounded-[22px] border border-hairline bg-surface p-6 shadow-[var(--shadow-sm)]',
         isReady && 'border-positive/35',
         className,
       )}
     >
-      {isReady && <BorderBeam />}
+      {isReady && <BorderBeam borderRadius={22} colorFrom="var(--positive)" colorTo="var(--accent)" />}
       {isWashing && <ShineBorder />}
 
       <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3.5">

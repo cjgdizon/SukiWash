@@ -4,10 +4,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, Car, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { PlateBadge } from '@/components/suki/plate-badge';
 import { PublicShell } from '@/components/suki/public-shell';
+import { BlurFade } from '@/components/ui/blur-fade';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ShimmerButton } from '@/components/ui/shimmer-button';
 import { useToast } from '@/components/ui/toast';
 import { useCatalog } from '@/hooks/use-catalog';
 import { requireSupabase } from '@/lib/api';
@@ -123,30 +125,32 @@ export function VehiclesPage() {
   return (
     <PublicShell>
       <main className="mx-auto max-w-[960px] px-5 py-10 sm:px-8 space-y-8">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-1">
-            <h1 className="font-display text-[30px] sm:text-[34px] font-medium leading-tight tracking-[-0.02em]">
-              {isOnboarding && vehicles.length === 0 ? 'Add your first car' : 'My cars'}
-            </h1>
-            <p className="text-[15px] text-ink-secondary">
-              Saved plates let you pick a wash package with exact pricing for your vehicle size.
-            </p>
+        <BlurFade delay={0.04}>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className="space-y-1">
+              <h1 className="font-display text-[32px] sm:text-[38px] font-semibold leading-tight tracking-[-0.025em]">
+                {isOnboarding && vehicles.length === 0 ? 'Add your first car' : 'My cars'}
+              </h1>
+              <p className="text-[15px] text-ink-secondary">
+                Saved plates let you pick a wash package with exact pricing for your vehicle size.
+              </p>
+            </div>
+            {vehicles.length > 0 && (
+              <Link to="/bookings/new">
+                <ShimmerButton>
+                  Book a wash
+                  <ArrowRight />
+                </ShimmerButton>
+              </Link>
+            )}
           </div>
-          {vehicles.length > 0 && (
-            <Link to="/bookings/new">
-              <Button variant="primary">
-                Book a wash
-                <ArrowRight />
-              </Button>
-            </Link>
-          )}
-        </div>
+        </BlurFade>
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 items-start">
           {/* Add / Edit form */}
           <form
             onSubmit={handleSave}
-            className="lg:col-span-5 rounded-[14px] border border-hairline bg-surface p-5 shadow-[var(--shadow-sm)] space-y-4"
+            className="lg:col-span-5 rounded-[22px] border border-hairline bg-surface p-6 shadow-[var(--shadow-sm)] space-y-4"
           >
             <div className="flex items-center justify-between">
               <h2 className="font-display text-[18px] font-medium text-ink">
@@ -237,7 +241,7 @@ export function VehiclesPage() {
               vehicles.map((veh) => (
                 <div
                   key={veh.vehicle_id}
-                  className="flex items-center justify-between gap-4 rounded-[14px] border border-hairline bg-surface p-4 shadow-[var(--shadow-sm)]"
+                  className="flex items-center justify-between gap-4 rounded-[20px] border border-hairline bg-surface p-4 sm:p-5 shadow-[var(--shadow-sm)]"
                 >
                   <div className="space-y-1.5 min-w-0">
                     <PlateBadge plate={veh.plate_number} size="md" />

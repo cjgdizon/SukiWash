@@ -266,7 +266,7 @@ export function OwnerSettingsPage() {
         </div>
 
         {/* Section tabs */}
-        <div className="flex flex-wrap gap-1.5 border-b border-hairline pb-3">
+        <div className="inline-flex flex-wrap gap-1.5 rounded-full border border-hairline bg-surface p-1.5 shadow-[var(--shadow-sm)]">
           {(
             [
               ['rules', 'Shop rules'],
@@ -282,8 +282,8 @@ export function OwnerSettingsPage() {
               onClick={() => setTab(key)}
               className={
                 tab === key
-                  ? 'rounded-[8px] bg-accent px-3.5 py-1.5 text-[13px] font-medium text-accent-foreground cursor-pointer'
-                  : 'rounded-[8px] border border-hairline bg-surface px-3.5 py-1.5 text-[13px] font-medium text-ink-secondary hover:text-ink cursor-pointer'
+                  ? 'rounded-full bg-accent px-4 py-1.5 text-[13px] font-medium text-accent-foreground shadow-[var(--shadow-sm)] cursor-pointer transition-colors duration-150'
+                  : 'rounded-full px-4 py-1.5 text-[13px] font-medium text-ink-secondary hover:bg-raised/60 hover:text-ink cursor-pointer transition-colors duration-150'
               }
             >
               {label}
@@ -295,7 +295,7 @@ export function OwnerSettingsPage() {
         {tab === 'rules' && (
           <form
             onSubmit={saveRules}
-            className="max-w-[560px] rounded-[14px] border border-hairline bg-surface p-6 space-y-4 shadow-[var(--shadow-sm)]"
+            className="max-w-[560px] rounded-[22px] border border-hairline bg-surface p-6 space-y-4 shadow-[var(--shadow-sm)]"
           >
             <div className="space-y-1.5">
               <Label htmlFor="set-tz">Shop timezone</Label>

@@ -117,9 +117,9 @@ export function OwnerStaffPage() {
           {/* Create form */}
           <form
             onSubmit={handleCreate}
-            className="lg:col-span-5 rounded-[14px] border border-hairline bg-surface p-5 space-y-4 shadow-[var(--shadow-sm)]"
+            className="lg:col-span-5 rounded-[22px] border border-hairline bg-surface p-6 space-y-4 shadow-[var(--shadow-sm)]"
           >
-            <h2 className="font-display text-[18px] font-medium text-ink">Add staff member</h2>
+            <h2 className="font-display text-[19px] font-semibold text-ink">Add staff member</h2>
 
             <div className="space-y-1.5">
               <Label htmlFor="st-name">Display name</Label>
@@ -182,14 +182,14 @@ export function OwnerStaffPage() {
               </div>
             </div>
 
-            <Button type="submit" variant="primary" className="w-full" disabled={submitting}>
+            <Button type="submit" variant="primary" className="w-full rounded-full" disabled={submitting}>
               {submitting ? <Loader2 className="animate-spin" /> : <UserPlus />}
               Create staff account
             </Button>
           </form>
 
           {/* Staff list */}
-          <div className="lg:col-span-7 rounded-[14px] border border-hairline bg-surface divide-y divide-hairline">
+          <div className="lg:col-span-7 rounded-[22px] border border-hairline bg-surface divide-y divide-hairline shadow-[var(--shadow-sm)]">
             {isLoading ? (
               <div className="p-6 text-[14px] text-ink-muted">Loading staff accounts</div>
             ) : (
