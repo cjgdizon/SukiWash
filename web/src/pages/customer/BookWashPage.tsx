@@ -42,6 +42,14 @@ export function BookWashPage() {
   const initialServiceId = searchParams.get('service') ?? '';
   const initialVehicleId = searchParams.get('vehicle') ?? '';
   const initialVehicleTypeId = searchParams.get('vehicleType') ?? '';
+  const initialAddonIds = useMemo(
+    () =>
+      (searchParams.get('addons') ?? '')
+        .split(',')
+        .map((id) => id.trim())
+        .filter(Boolean),
+    [searchParams],
+  );
 
   const activeTypes = useMemo(
     () => (catalog?.vehicleTypes ?? []).filter((vt) => vt.is_active),
@@ -79,7 +87,7 @@ export function BookWashPage() {
 
   const [selectedVehicleId, setSelectedVehicleId] = useState(initialVehicleId);
   const [selectedPackageId, setSelectedPackageId] = useState(initialServiceId);
-  const [selectedAddonIds, setSelectedAddonIds] = useState<string[]>([]);
+  const [selectedAddonIds, setSelectedAddonIds] = useState<string[]>(initialAddonIds);
   const [selectedDate, setSelectedDate] = useState(getManilaDateString(0));
   const [selectedSlotStart, setSelectedSlotStart] = useState<string>('');
   const [submitting, setSubmitting] = useState(false);
