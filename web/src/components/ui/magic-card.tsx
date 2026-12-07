@@ -35,8 +35,8 @@ export function MagicCard({ children, className }: MagicCardProps) {
       onMouseMove={handleMove}
       onMouseLeave={handleLeave}
       className={cn(
-        'relative overflow-hidden rounded-[14px] border border-hairline bg-surface shadow-[var(--shadow-sm)]',
-        'transition-[border-color] duration-200 ease-[var(--ease-suki)] hover:border-accent/35',
+        'relative overflow-hidden rounded-[22px] border border-hairline bg-surface shadow-[var(--shadow-sm)]',
+        'transition-[border-color,transform,box-shadow] duration-200 ease-[var(--ease-suki)] hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-[var(--shadow-ticket)]',
         className,
       )}
     >

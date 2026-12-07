@@ -2,61 +2,11 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * SukiWash Design System — Color Hunt Palette (#F7FBFC, #D6E6F2, #B9D7EA, #769FCD)
- * Airy frost-white surfaces, soft rinse-blue layers, and crisp sky-periwinkle accents
- * with contrast-safe ink and button pairing (>= 4.5:1 WCAG AA).
+ * SukiWash Design System — Dark-Only Color Hunt Sky-Blue Palette
+ * (#101926 deep navy canvas with #F7FBFC, #D6E6F2, #B9D7EA, #769FCD accents)
  */
 
-:root {
-  --bg-page: #f7fbfc;
-  --bg-surface: #ffffff;
-  --bg-deep: #e8f2f8;
-  --bg-raised: #d6e6f2;
-  --bg-subtle: #b9d7ea;
-
-  --border-hairline: rgba(34, 63, 99, 0.11);
-  --border-strong: #b9d7ea;
-  --border-perf: rgba(76, 121, 176, 0.28);
-
-  --text-primary: #162436;
-  --text-secondary: #3f5873;
-  --text-muted: #58718d;
-
-  /* Exact #769FCD paired with contrast-safe #4C79B0 for text/buttons (>= 4.6:1 with white) */
-  --accent: #4c79b0;
-  --accent-hover: #3c6699;
-  --accent-foreground: #ffffff;
-  --accent-light: #769fcd;
-  --accent-soft: rgba(118, 159, 205, 0.16);
-  --accent-border: #b9d7ea;
-
-  /* Semantic tones harmonized with the cool sky ramp */
-  --positive: #157a6e;
-  --positive-soft: rgba(21, 122, 110, 0.11);
-  --warning: #a85c0b;
-  --warning-soft: rgba(168, 92, 11, 0.11);
-  --negative: #be1d42;
-  --negative-soft: rgba(190, 29, 66, 0.10);
-
-  /* Plate aluminum surface */
-  --plate-bg: #f7fbfc;
-  --plate-border: rgba(34, 63, 99, 0.24);
-  --plate-ink: #162436;
-
-  /* Depth */
-  --shadow-sm: 0 1px 2px rgba(22, 36, 54, 0.05);
-  --shadow-ticket: 0 1px 3px rgba(22, 36, 54, 0.06), 0 10px 26px rgba(118, 159, 205, 0.12);
-  --shadow-float: 0 14px 36px rgba(22, 36, 54, 0.12), 0 2px 8px rgba(118, 159, 205, 0.12);
-
-  /* Motion */
-  --ease-suki: cubic-bezier(0.22, 1, 0.36, 1);
-
-  /* Typography */
-  --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
-  --font-sans: "Figtree Variable", "Figtree", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-}
-
+:root,
 .dark {
   --bg-deep: #0c131d;
   --bg-page: #101926;
@@ -94,6 +44,14 @@
   --shadow-sm: none;
   --shadow-ticket: inset 0 1px 0 rgba(214, 230, 242, 0.06);
   --shadow-float: 0 18px 44px rgba(0, 0, 0, 0.5);
+
+  /* Motion */
+  --ease-suki: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Typography */
+  --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+  --font-sans: "Figtree Variable", "Figtree", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 @theme inline {
@@ -136,28 +94,21 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    color-scheme: light;
-  }
-
-  html.dark {
     color-scheme: dark;
   }
 
   body {
     margin: 0;
     min-height: 100dvh;
+    overflow-x: clip;
     background-color: var(--bg-page);
     color: var(--text-primary);
     font-size: 15px;
     line-height: 1.45;
+    -webkit-tap-highlight-color: transparent;
   }
 
   ::selection {
-    background-color: #d6e6f2;
-    color: #162436;
-  }
-
-  .dark ::selection {
     background-color: rgba(118, 159, 205, 0.35);
     color: #f7fbfc;
   }

@@ -251,7 +251,7 @@ export function OwnerInventoryPage() {
       <div className="space-y-8">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-1">
-            <h1 className="font-display text-[30px] font-medium tracking-[-0.02em]">
+            <h1 className="font-display text-[32px] font-semibold tracking-[-0.025em]">
               Cleaning supplies inventory
             </h1>
             <p className="text-[14px] text-ink-secondary">
@@ -259,7 +259,7 @@ export function OwnerInventoryPage() {
               items. Changes sync immediately to the cashier supplies view.
             </p>
           </div>
-          <Button variant="primary" onClick={openAddModal}>
+          <Button variant="primary" className="rounded-full px-5" onClick={openAddModal}>
             <Plus />
             Add supply item
           </Button>
@@ -268,7 +268,7 @@ export function OwnerInventoryPage() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
           {/* Left: Active & Removed Stock Table + Recent Ledger */}
           <div className="lg:col-span-8 space-y-5">
-            <div className="rounded-[14px] border border-hairline bg-surface overflow-x-auto shadow-[var(--shadow-sm)]">
+            <div className="rounded-[20px] border border-hairline bg-surface overflow-x-auto shadow-[var(--shadow-sm)]">
               <table className="w-full text-left text-[14px]">
                 <thead className="border-b border-hairline bg-page/70 text-[12px] text-ink-muted">
                   <tr>

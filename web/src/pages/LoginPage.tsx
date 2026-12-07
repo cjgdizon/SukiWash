@@ -2,11 +2,13 @@ import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { PublicShell } from '@/components/suki/public-shell';
-import { Button } from '@/components/ui/button';
-import { DotPattern } from '@/components/ui/dot-pattern';
+import { AnimatedGridPattern } from '@/components/ui/animated-grid-pattern';
+import { BlurFade } from '@/components/ui/blur-fade';
+import { BorderBeam } from '@/components/ui/border-beam';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PasswordInput } from '@/components/ui/password-input';
+import { ShimmerButton } from '@/components/ui/shimmer-button';
 import { roleHomePath, useAuth } from '@/lib/auth';
 import { formatRpcError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
@@ -58,11 +60,26 @@ export function LoginPage() {
   return (
     <PublicShell>
       <div className="relative overflow-hidden">
-        <DotPattern className="opacity-70 [mask-image:radial-gradient(460px_circle_at_center,white,transparent)]" />
-        <main className="relative z-10 mx-auto flex max-w-[440px] flex-col justify-center px-5 py-14 sm:py-20">
-        <div className="rounded-[16px] border border-hairline bg-surface p-6 sm:p-7 shadow-[var(--shadow-sm)] space-y-6">
+        <AnimatedGridPattern
+          width={52}
+          height={52}
+          numSquares={18}
+          maxOpacity={0.16}
+          className="opacity-70 [mask-image:radial-gradient(500px_circle_at_center,white,transparent)]"
+        />
+        <main className="relative z-10 mx-auto flex max-w-[440px] flex-col justify-center px-4 py-8 sm:px-5 sm:py-20">
+        <BlurFade delay={0.04}>
+        <div className="relative overflow-hidden rounded-[26px] border border-border-strong bg-surface p-6 sm:p-8 shadow-[var(--shadow-ticket)] space-y-6">
+          <BorderBeam
+            size={120}
+            duration={10}
+            borderWidth={1.5}
+            borderRadius={26}
+            colorFrom="var(--accent-light)"
+            colorTo="var(--accent)"
+          />
           <div className="space-y-1.5">
-            <h1 className="font-display text-[28px] font-medium leading-tight tracking-[-0.02em]">
+            <h1 className="font-display text-[30px] font-semibold leading-tight tracking-[-0.025em]">
               {resetMode ? 'Reset your password' : 'Sign in to SukiWash'}
             </h1>
             {resetMode && (
@@ -131,7 +148,7 @@ export function LoginPage() {
               </div>
             )}
 
-            <Button type="submit" variant="primary" size="lg" className="w-full" disabled={submitting}>
+            <ShimmerButton type="submit" className="h-12 sm:h-11 w-full" disabled={submitting}>
               {submitting ? (
                 <>
                   <Loader2 className="animate-spin" />
@@ -142,7 +159,7 @@ export function LoginPage() {
               ) : (
                 'Sign in'
               )}
-            </Button>
+            </ShimmerButton>
 
             {resetMode && (
               <button
@@ -166,6 +183,7 @@ export function LoginPage() {
             </Link>
           </div>
         </div>
+        </BlurFade>
       </main>
       </div>
     </PublicShell>

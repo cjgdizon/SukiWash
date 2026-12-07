@@ -178,15 +178,21 @@ export const WEEKDAY_NAMES = [
 ] as const;
 
 export function splitInclusions(inclusions: string): string[] {
-  return inclusions
-    .split(/[•;\n,]+/)
-    .map((s) =>
-      s
-        .trim()
-        .replace(/^(and|&)\s+/i, '')
-        .replace(/\.+$/, '')
-        .trim(),
-    )
-    .filter(Boolean)
-    .map((s) => s.charAt(0).toUpperCase() + s.slice(1));
+  const clean = (raw: string) =>
+    raw
+      .trim()
+      .replace(/^(and|&|plus)\s+/i, '')
+      .replace(/\.+$/, '')
+      .trim();
+
+  let parts = inclusions.split(/[•;\n,]+/).map(clean).filter(Boolean);
+
+  if (parts.length === 1 && /\s+(?:plus|and)\s+/i.test(parts[0])) {
+    parts = parts[0]
+      .split(/\s+(?:plus|and)\s+/i)
+      .map(clean)
+      .filter(Boolean);
+  }
+
+  return parts.map((s) => s.charAt(0).toUpperCase() + s.slice(1));
 }

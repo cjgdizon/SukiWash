@@ -10,9 +10,11 @@ import {
   type DeliveryStatusChip,
   type SukiTicketData,
 } from '@/components/suki/suki-ticket';
+import { BlurFade } from '@/components/ui/blur-fade';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ShimmerButton } from '@/components/ui/shimmer-button';
 import { useToast } from '@/components/ui/toast';
 import { useCatalog } from '@/hooks/use-catalog';
 import {
@@ -40,6 +42,15 @@ export function BookWashPage() {
 
   const initialServiceId = searchParams.get('service') ?? '';
   const initialVehicleId = searchParams.get('vehicle') ?? '';
+  const initialVehicleTypeId = searchParams.get('vehicleType') ?? '';
+  const initialAddonIds = useMemo(
+    () =>
+      (searchParams.get('addons') ?? '')
+        .split(',')
+        .map((id) => id.trim())
+        .filter(Boolean),
+    [searchParams],
+  );
 
   const activeTypes = useMemo(
     () => (catalog?.vehicleTypes ?? []).filter((vt) => vt.is_active),
@@ -72,12 +83,12 @@ export function BookWashPage() {
   // Inline quick-add vehicle when user has zero vehicles
   const [quickPlate, setQuickPlate] = useState('');
   const [quickModel, setQuickModel] = useState('');
-  const [quickTypeId, setQuickTypeId] = useState('');
+  const [quickTypeId, setQuickTypeId] = useState(initialVehicleTypeId);
   const [addingVehicle, setAddingVehicle] = useState(false);
 
   const [selectedVehicleId, setSelectedVehicleId] = useState(initialVehicleId);
   const [selectedPackageId, setSelectedPackageId] = useState(initialServiceId);
-  const [selectedAddonIds, setSelectedAddonIds] = useState<string[]>([]);
+  const [selectedAddonIds, setSelectedAddonIds] = useState<string[]>(initialAddonIds);
   const [selectedDate, setSelectedDate] = useState(getManilaDateString(0));
   const [selectedSlotStart, setSelectedSlotStart] = useState<string>('');
   const [submitting, setSubmitting] = useState(false);
@@ -86,7 +97,12 @@ export function BookWashPage() {
   const [confirmedTicket, setConfirmedTicket] = useState<SukiTicketData | null>(null);
 
   const activeVehicle =
-    vehicles.find((v) => v.vehicle_id === selectedVehicleId) ?? vehicles[0] ?? null;
+    vehicles.find((v) => v.vehicle_id === selectedVehicleId) ??
+    (initialVehicleTypeId
+      ? vehicles.find((v) => v.vehicle_type_id === initialVehicleTypeId)
+      : undefined) ??
+    vehicles[0] ??
+    null;
 
   const vehicleTypeId = activeVehicle?.vehicle_type_id ?? '';
 
@@ -281,26 +297,29 @@ export function BookWashPage() {
     return (
       <PublicShell>
         <main className="mx-auto max-w-[520px] px-5 py-10 sm:py-14 space-y-6">
-          <div className="space-y-1.5">
-            <h1 className="font-display text-[30px] font-medium leading-tight tracking-[-0.02em]">
+          <BlurFade delay={0.04} className="space-y-1.5">
+            <h1 className="font-display text-[32px] font-semibold leading-tight tracking-[-0.025em]">
               Bay reserved
             </h1>
             <p className="text-[15px] text-ink-secondary">
               Show this ticket QR or booking code to the cashier when you pull in.
             </p>
-          </div>
+          </BlurFade>
 
-          <SukiTicket ticket={confirmedTicket} variant="full" />
+          <BlurFade delay={0.1}>
+            <SukiTicket ticket={confirmedTicket} variant="full" />
+          </BlurFade>
 
           <div className="flex flex-wrap items-center gap-3">
             <Link to="/bookings" className="flex-1">
-              <Button variant="primary" size="lg" className="w-full">
+              <ShimmerButton className="w-full">
                 View my bookings and tracker
-              </Button>
+              </ShimmerButton>
             </Link>
             <Button
               variant="secondary"
               size="lg"
+              className="rounded-full"
               onClick={() => {
                 setConfirmedTicket(null);
                 setSelectedSlotStart('');
@@ -332,9 +351,9 @@ export function BookWashPage() {
   const canConfirm = Boolean(activeVehicle && activePackage && activeSlot && !submitting);
 
   return (
-    <PublicShell>
-      <main className="mx-auto max-w-[1200px] px-5 pt-8 pb-32 sm:px-8 lg:pb-16 space-y-6">
-        <div className="space-y-1">
+    <PublicShell hideMobileNav>
+      <main className="mx-auto max-w-[1200px] px-4 pt-6 pb-36 sm:px-8 sm:pt-8 lg:pb-16 space-y-6">
+        <BlurFade delay={0.04} className="space-y-1">
           <Link
             to="/bookings"
             className="inline-flex items-center gap-1.5 text-[13px] text-ink-muted hover:text-ink mb-2"
@@ -342,13 +361,13 @@ export function BookWashPage() {
             <ArrowLeft className="size-3.5 stroke-[1.5]" />
             <span>Back to my bookings</span>
           </Link>
-          <h1 className="font-display text-[30px] sm:text-[36px] font-medium leading-tight tracking-[-0.02em]">
+          <h1 className="font-display text-[32px] sm:text-[40px] font-semibold leading-tight tracking-[-0.025em]">
             Book a wash
           </h1>
           <p className="text-[15px] text-ink-secondary">
             Pick your car, services, and an open bay slot. Your confirmation goes out by email and SMS.
           </p>
-        </div>
+        </BlurFade>
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 items-start">
           {/* Left column: single-page choices */}
@@ -395,7 +414,7 @@ export function BookWashPage() {
                         id="q-type"
                         value={quickTypeId || activeTypes[0]?.vehicle_type_id || ''}
                         onChange={(e) => setQuickTypeId(e.target.value)}
-                        className="flex h-10 w-full rounded-[9px] border border-hairline bg-surface px-3 text-[14px] text-ink"
+                        className="flex h-11 sm:h-10 w-full rounded-[12px] sm:rounded-[9px] border border-hairline bg-surface px-3.5 sm:px-3 text-[16px] sm:text-[14px] text-ink"
                       >
                         {activeTypes.map((vt) => (
                           <option key={vt.vehicle_type_id} value={vt.vehicle_type_id}>
@@ -428,10 +447,10 @@ export function BookWashPage() {
                           setSelectedSlotStart('');
                         }}
                         className={cn(
-                          'flex flex-col items-start gap-1.5 rounded-[12px] border p-3.5 text-left cursor-pointer',
+                          'flex flex-col items-start gap-1.5 rounded-[18px] border p-4 text-left cursor-pointer shadow-[var(--shadow-sm)]',
                           'transition-[border-color,background-color] duration-150',
                           isSelected
-                            ? 'border-accent bg-surface ring-1 ring-accent'
+                            ? 'border-accent bg-raised/45'
                             : 'border-hairline bg-surface hover:border-border-strong',
                         )}
                       >
@@ -468,10 +487,10 @@ export function BookWashPage() {
                           setSelectedSlotStart('');
                         }}
                         className={cn(
-                          'w-full rounded-[12px] border p-4 text-left cursor-pointer',
+                          'w-full rounded-[18px] border p-4 text-left cursor-pointer shadow-[var(--shadow-sm)]',
                           'transition-[border-color,background-color] duration-150',
                           isSelected
-                            ? 'border-accent bg-surface ring-1 ring-accent'
+                            ? 'border-accent bg-raised/45'
                             : 'border-hairline bg-surface hover:border-border-strong',
                         )}
                       >
@@ -510,10 +529,10 @@ export function BookWashPage() {
                         type="button"
                         onClick={() => toggleAddon(service.service_id)}
                         className={cn(
-                          'flex items-start justify-between gap-3 rounded-[12px] border p-3.5 text-left cursor-pointer',
+                          'flex items-start justify-between gap-3 rounded-[18px] border p-4 text-left cursor-pointer shadow-[var(--shadow-sm)]',
                           'transition-[border-color,background-color] duration-150',
                           checked
-                            ? 'border-accent bg-accent-soft/60'
+                            ? 'border-accent bg-raised/45'
                             : 'border-hairline bg-surface hover:border-border-strong',
                         )}
                       >
@@ -558,7 +577,7 @@ export function BookWashPage() {
                 </div>
 
                 {/* Date strip */}
-                <div className="flex gap-2 overflow-x-auto pb-1">
+                <div className="flex gap-2 overflow-x-auto pb-1.5 snap-x">
                   {dateChoices.map((d) => (
                     <button
                       key={d.value}
@@ -568,11 +587,11 @@ export function BookWashPage() {
                         setSelectedSlotStart('');
                       }}
                       className={cn(
-                        'shrink-0 rounded-[9px] border px-3.5 py-2 text-[13px] font-medium cursor-pointer',
+                        'shrink-0 snap-start min-h-[44px] sm:min-h-0 rounded-full border px-4 py-2 text-[14px] sm:text-[13px] font-medium cursor-pointer',
                         'transition-[border-color,background-color,color] duration-150',
                         selectedDate === d.value
-                          ? 'border-accent bg-accent text-accent-foreground'
-                          : 'border-hairline bg-surface text-ink-secondary hover:text-ink',
+                          ? 'border-accent bg-accent text-accent-foreground shadow-[var(--shadow-sm)]'
+                          : 'border-hairline bg-surface text-ink-secondary hover:bg-raised/60 hover:text-ink',
                       )}
                     >
                       {d.label}
@@ -600,10 +619,10 @@ export function BookWashPage() {
                           type="button"
                           onClick={() => setSelectedSlotStart(slot.starts_at)}
                           className={cn(
-                            'rounded-[10px] border px-3 py-2.5 text-left cursor-pointer',
+                            'min-h-[56px] rounded-[16px] border px-3.5 py-2.5 text-left cursor-pointer shadow-[var(--shadow-sm)]',
                             'transition-[border-color,background-color] duration-150',
                             isSelected
-                              ? 'border-accent bg-surface ring-1 ring-accent'
+                              ? 'border-accent bg-raised/45'
                               : 'border-hairline bg-surface hover:border-border-strong',
                           )}
                         >
@@ -628,9 +647,7 @@ export function BookWashPage() {
               ticket={previewTicket}
               variant="full"
               footer={
-                <Button
-                  variant="primary"
-                  size="lg"
+                <ShimmerButton
                   className="w-full"
                   disabled={!canConfirm}
                   onClick={handleConfirm}
@@ -646,7 +663,7 @@ export function BookWashPage() {
                       Confirm booking · {formatPhp(totalPhp)}
                     </>
                   )}
-                </Button>
+                </ShimmerButton>
               }
             />
             <p className="text-[12px] text-ink-muted px-1">
@@ -658,26 +675,24 @@ export function BookWashPage() {
       </main>
 
       {/* Pinned mobile bottom summary bar */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-surface/95 backdrop-blur-md px-4 py-3 lg:hidden">
-        <div className="mx-auto flex max-w-[640px] items-center justify-between gap-4">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-surface/95 backdrop-blur-xl px-4 pt-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(22,36,54,0.08)] lg:hidden">
+        <div className="mx-auto flex max-w-[640px] items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="font-mono text-[18px] font-medium text-ink tabular-nums leading-none">
+            <p className="font-mono text-[19px] font-semibold text-ink tabular-nums leading-none">
               {formatPhp(totalPhp)}
             </p>
-            <p className="text-[12px] text-ink-muted truncate mt-1">
+            <p className="text-[12.5px] text-ink-muted truncate mt-1">
               {totalMinutes > 0 ? formatDuration(totalMinutes) : 'Pick services'}
               {activeSlot ? ` · ${formatManilaTime(activeSlot.starts_at)}` : ' · Pick a time'}
             </p>
           </div>
-          <Button
-            variant="primary"
-            size="lg"
+          <ShimmerButton
             disabled={!canConfirm}
             onClick={handleConfirm}
-            className="shrink-0"
+            className="h-12 px-5 shrink-0 text-[14.5px]"
           >
             {submitting ? 'Reserving' : 'Confirm booking'}
-          </Button>
+          </ShimmerButton>
         </div>
       </div>
     </PublicShell>

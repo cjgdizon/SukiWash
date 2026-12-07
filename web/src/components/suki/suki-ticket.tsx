@@ -112,7 +112,7 @@ export function SukiTicket({
         onClick={onSelect}
         style={backdropStyle}
         className={cn(
-          'ticket-surface relative w-full text-left rounded-[12px] overflow-visible',
+          'ticket-surface relative w-full text-left rounded-[16px] overflow-visible',
           'transition-[border-color,background-color] duration-150 ease-[var(--ease-suki)]',
           onSelect && 'cursor-pointer hover:border-border-strong',
           selected && 'border-ink/45 bg-raised/55',
@@ -346,12 +346,12 @@ export function SukiTicket({
                     onClick={() => void handleCopyCode()}
                     aria-label="Copy booking code"
                     title="Copy booking code"
-                    className="rounded-[6px] p-1 text-ink-muted hover:bg-raised hover:text-ink cursor-pointer"
+                    className="inline-flex size-9 sm:size-7 items-center justify-center rounded-full text-ink-muted hover:bg-raised hover:text-ink cursor-pointer"
                   >
                     {copied ? (
-                      <Check className="size-3.5 text-positive stroke-[2]" />
+                      <Check className="size-4 sm:size-3.5 text-positive stroke-[2]" />
                     ) : (
-                      <Copy className="size-3.5 stroke-[1.5]" />
+                      <Copy className="size-4 sm:size-3.5 stroke-[1.5]" />
                     )}
                   </button>
                 )}
@@ -401,39 +401,40 @@ export function SukiTicket({
           </div>
 
           {ticket.qrValue && (
-            <div className="shrink-0 self-start sm:self-center flex flex-col items-center gap-1.5">
+            <div className="shrink-0 w-full sm:w-auto flex flex-col items-center gap-2.5 sm:gap-1.5 rounded-[16px] sm:rounded-none border border-hairline sm:border-0 bg-page/70 sm:bg-transparent p-4 sm:p-0">
               <button
                 type="button"
                 onClick={() => setQrExpanded(true)}
                 aria-label="Enlarge check-in QR code"
                 title="Tap to enlarge QR code"
-                className="group relative rounded-[10px] border border-hairline bg-white p-2 cursor-pointer hover:border-accent transition-colors duration-150"
+                className="group relative rounded-[12px] border border-hairline bg-white p-2.5 sm:p-2 cursor-pointer hover:border-accent transition-colors duration-150"
               >
                 <QRCodeSVG
                   value={ticket.qrValue}
-                  size={104}
+                  size={128}
                   level="M"
                   marginSize={2}
                   bgColor="#ffffff"
                   fgColor="#0f1d28"
+                  className="size-[132px] sm:size-[104px]"
                 />
               </button>
-              <div className="flex items-center gap-2 text-[11px] text-ink-muted">
+              <div className="flex w-full sm:w-auto items-center justify-center gap-2 text-[12.5px] sm:text-[11px] text-ink-secondary sm:text-ink-muted">
                 <button
                   type="button"
                   onClick={() => setQrExpanded(true)}
-                  className="inline-flex items-center gap-1 hover:text-ink cursor-pointer"
+                  className="inline-flex min-h-[38px] sm:min-h-0 flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-full sm:rounded-none border border-hairline sm:border-0 bg-surface sm:bg-transparent px-3.5 sm:px-0 py-1.5 sm:py-0 font-medium sm:font-normal hover:text-ink cursor-pointer"
                 >
-                  <Maximize2 className="size-3 stroke-[1.5]" />
+                  <Maximize2 className="size-3.5 sm:size-3 stroke-[1.6]" />
                   <span>Enlarge</span>
                 </button>
-                <span>·</span>
+                <span className="hidden sm:inline">·</span>
                 <button
                   type="button"
                   onClick={handleDownloadQrPng}
-                  className="inline-flex items-center gap-1 hover:text-ink cursor-pointer"
+                  className="inline-flex min-h-[38px] sm:min-h-0 flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-full sm:rounded-none border border-hairline sm:border-0 bg-surface sm:bg-transparent px-3.5 sm:px-0 py-1.5 sm:py-0 font-medium sm:font-normal hover:text-ink cursor-pointer"
                 >
-                  <Download className="size-3 stroke-[1.5]" />
+                  <Download className="size-3.5 sm:size-3 stroke-[1.6]" />
                   <span>Save PNG</span>
                 </button>
               </div>

@@ -72,9 +72,9 @@ export function NotificationsPage() {
 
   return (
     <PublicShell>
-      <main className="mx-auto max-w-[780px] px-5 py-8 sm:px-8 sm:py-10 space-y-6">
+      <main className="mx-auto max-w-[780px] px-4 py-7 sm:px-8 sm:py-10 space-y-6">
         <div className="space-y-1">
-          <h1 className="font-display text-[30px] font-medium leading-tight tracking-[-0.02em]">
+          <h1 className="font-display text-[30px] sm:text-[34px] font-semibold leading-tight tracking-[-0.025em]">
             Notifications
           </h1>
           <p className="text-[15px] text-ink-secondary">
@@ -109,7 +109,7 @@ export function NotificationsPage() {
                 <AnimatedListItem key={notice.notification_id} itemKey={notice.notification_id}>
                   <article
                     className={cn(
-                      'rounded-[14px] border p-4 sm:p-5 space-y-2.5 transition-colors duration-150',
+                      'rounded-[20px] border p-4 sm:p-5 space-y-2.5 transition-colors duration-150',
                       isUnread
                         ? 'border-accent/40 bg-surface shadow-[var(--shadow-sm)]'
                         : 'border-hairline bg-surface/75',
@@ -152,8 +152,9 @@ export function NotificationsPage() {
 
                       {isUnread && (
                         <Button
-                          variant="ghost"
+                          variant="secondary"
                           size="sm"
+                          className="min-h-[40px] sm:min-h-0 rounded-full px-3.5"
                           onClick={() => void markRead(notice.notification_id)}
                         >
                           <Check />

@@ -3,7 +3,6 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { LogOut, User } from 'lucide-react';
 import { BrandMark } from '@/components/suki/brand-mark';
 import { Button } from '@/components/ui/button';
-import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { useAuth } from '@/lib/auth';
 import { cn } from '@/lib/utils';
 
@@ -45,18 +44,18 @@ export function StaffShell({
   if (withSidebar) {
     return (
       <div className="min-h-dvh flex bg-page text-ink">
-        {/* Desktop sidebar (248px) */}
-        <aside className="hidden lg:flex w-[248px] shrink-0 flex-col border-r border-hairline bg-deep/60">
-          <div className="flex h-16 items-center justify-between px-5 border-b border-hairline">
+        {/* Desktop sidebar (256px) */}
+        <aside className="hidden lg:flex w-[256px] shrink-0 flex-col border-r border-hairline bg-surface/75 backdrop-blur-md">
+          <div className="flex h-[72px] items-center justify-between px-5 border-b border-hairline">
             <Link to="/owner" aria-label="SukiWash owner home">
               <BrandMark />
             </Link>
-            <span className="rounded-[5px] bg-raised px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
+            <span className="rounded-full bg-raised px-2.5 py-0.5 text-[11.5px] font-medium text-ink-secondary">
               {roleLabel}
             </span>
           </div>
 
-          <nav className="flex-1 p-3 space-y-1" aria-label="Owner navigation">
+          <nav className="flex-1 p-3.5 space-y-1.5" aria-label="Owner navigation">
             {navItems.map((item) => (
               <NavLink
                 key={item.to}
@@ -64,20 +63,33 @@ export function StaffShell({
                 end={item.end}
                 className={({ isActive }) =>
                   cn(
-                    'flex h-9 items-center gap-2.5 rounded-[8px] px-3 text-[14px] font-medium transition-colors duration-150',
+                    'flex h-10 items-center gap-2.5 rounded-full px-4 text-[14px] font-medium transition-all duration-150',
                     isActive
-                      ? 'bg-surface text-ink border border-hairline shadow-[var(--shadow-sm)]'
+                      ? 'bg-accent text-accent-foreground shadow-[var(--shadow-sm)]'
                       : 'text-ink-secondary hover:bg-raised/70 hover:text-ink',
                   )
                 }
               >
-                {item.icon && <span className="[&_svg]:size-4 [&_svg]:stroke-[1.5] text-ink-muted">{item.icon}</span>}
-                <span>{item.label}</span>
+                {({ isActive }) => (
+                  <>
+                    {item.icon && (
+                      <span
+                        className={cn(
+                          '[&_svg]:size-4 [&_svg]:stroke-[1.6]',
+                          isActive ? 'text-accent-foreground' : 'text-ink-muted',
+                        )}
+                      >
+                        {item.icon}
+                      </span>
+                    )}
+                    <span>{item.label}</span>
+                  </>
+                )}
               </NavLink>
             ))}
           </nav>
 
-          <div className="border-t border-hairline p-3 space-y-2">
+          <div className="border-t border-hairline p-3.5 space-y-2">
             <div className="flex items-center justify-between px-2">
               <Link
                 to="/profile"
@@ -86,9 +98,8 @@ export function StaffShell({
                 <User className="size-4 text-ink-muted stroke-[1.5] shrink-0" />
                 <span className="truncate">{account?.display_name ?? roleLabel}</span>
               </Link>
-              <ThemeToggle />
             </div>
-            <Button variant="ghost" size="sm" onClick={handleSignOut} className="w-full justify-start">
+            <Button variant="ghost" size="sm" onClick={handleSignOut} className="w-full justify-start rounded-full">
               <LogOut />
               Sign out
             </Button>
@@ -102,11 +113,10 @@ export function StaffShell({
             <div className="flex h-14 items-center justify-between px-4">
               <BrandMark />
               <div className="flex items-center gap-1">
-                <ThemeToggle />
                 <Link
                   to="/profile"
                   aria-label="Profile"
-                  className="inline-flex size-8 items-center justify-center rounded-[8px] text-ink-secondary hover:bg-raised hover:text-ink"
+                  className="inline-flex size-8 items-center justify-center rounded-full text-ink-secondary hover:bg-raised hover:text-ink"
                 >
                   <User className="size-4 stroke-[1.5]" />
                 </Link>
@@ -115,7 +125,7 @@ export function StaffShell({
                 </Button>
               </div>
             </div>
-            <nav className="flex gap-1 overflow-x-auto px-4 pb-2.5" aria-label="Owner sections">
+            <nav className="flex gap-1.5 overflow-x-auto px-4 pb-3" aria-label="Owner sections">
               {navItems.map((item) => (
                 <NavLink
                   key={item.to}
@@ -123,8 +133,10 @@ export function StaffShell({
                   end={item.end}
                   className={({ isActive }) =>
                     cn(
-                      'shrink-0 rounded-[8px] px-3 py-1.5 text-[13px] font-medium',
-                      isActive ? 'bg-accent text-accent-foreground' : 'bg-surface text-ink-secondary border border-hairline',
+                      'shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors duration-150',
+                      isActive
+                        ? 'bg-accent text-accent-foreground shadow-[var(--shadow-sm)]'
+                        : 'bg-surface text-ink-secondary border border-hairline',
                     )
                   }
                 >
@@ -142,26 +154,32 @@ export function StaffShell({
 
   return (
     <div className="min-h-dvh flex flex-col bg-page text-ink">
-      <header className="sticky top-0 z-30 h-15 border-b border-hairline bg-page/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 h-[68px] border-b border-hairline/80 bg-page/85 backdrop-blur-xl">
         <div className="mx-auto flex h-full max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex items-center gap-3 min-w-0">
             <BrandMark />
-            <span className="rounded-[6px] border border-hairline bg-surface px-2 py-0.5 text-[12px] font-medium text-ink-secondary">
+            <span className="rounded-full border border-hairline bg-surface px-3 py-0.5 text-[12px] font-medium text-ink-secondary shadow-[var(--shadow-sm)]">
               {roleLabel}
             </span>
           </div>
 
           <div className="flex items-center gap-2">
             {headerRight}
-            <ThemeToggle />
             <Link
               to="/profile"
-              className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-hairline bg-surface px-2.5 text-[13px] font-medium text-ink hover:bg-raised"
+              className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-full border border-hairline bg-surface px-3 text-[13px] font-medium text-ink hover:bg-raised transition-colors duration-150"
             >
               <User className="size-3.5 text-ink-muted stroke-[1.5]" />
               <span className="max-w-[110px] truncate">{account?.display_name ?? roleLabel}</span>
             </Link>
-            <Button variant="ghost" size="icon" onClick={handleSignOut} title="Sign out" aria-label="Sign out">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="rounded-full"
+              onClick={handleSignOut}
+              title="Sign out"
+              aria-label="Sign out"
+            >
               <LogOut />
             </Button>
           </div>

@@ -138,17 +138,20 @@ export function AttendantHomePage() {
       }
     >
       <main className="mx-auto max-w-[480px] px-4 py-6 sm:py-8 space-y-5">
-        <div className="flex items-baseline justify-between">
-          <h1 className="font-display text-[26px] font-medium tracking-[-0.02em] text-ink">
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="font-display text-[28px] font-semibold tracking-[-0.025em] text-ink">
             Assigned bay job
           </h1>
-          <span className="text-[12px] text-positive">Live sync active</span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-positive-soft px-3 py-1 text-[12px] font-medium text-positive">
+            <span className="size-1.5 rounded-full bg-positive" />
+            Live sync
+          </span>
         </div>
 
         {isLoading ? (
-          <div className="h-96 rounded-[16px] border border-hairline bg-surface animate-pulse" />
+          <div className="h-96 rounded-[22px] border border-hairline bg-surface animate-pulse" />
         ) : !activeJob ? (
-          <div className="rounded-[16px] border border-hairline bg-surface p-8 text-center space-y-3 shadow-[var(--shadow-sm)]">
+          <div className="rounded-[22px] border border-hairline bg-surface p-8 text-center space-y-3 shadow-[var(--shadow-sm)]">
             <Droplets className="mx-auto size-7 text-ink-muted stroke-[1.5]" />
             <h2 className="font-display text-[20px] font-medium text-ink">
               No vehicle assigned right now
@@ -223,7 +226,7 @@ export function AttendantHomePage() {
                     <Button
                       variant="primary"
                       size="touch"
-                      className="w-full"
+                      className="w-full rounded-full"
                       disabled={advancing}
                       onClick={() => void handleAdvance(activeJob, 'in_progress')}
                     >
@@ -243,7 +246,7 @@ export function AttendantHomePage() {
                     <Button
                       variant="primary"
                       size="touch"
-                      className="w-full"
+                      className="w-full rounded-full"
                       disabled={advancing}
                       onClick={() => void handleAdvance(activeJob, 'ready_for_pickup')}
                     >

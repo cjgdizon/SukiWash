@@ -53,12 +53,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [customer, setCustomer] = useState<CustomerRow | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const clearSessionState = useCallback(() => {
-    setSession(null);
-    setAccount(null);
-    setCustomer(null);
-    queryClient.clear();
-  }, [queryClient]);
+  const clearSessionState = useCallback(
+    (clearPrivateQueries = true) => {
+      setSession(null);
+      setAccount(null);
+      setCustomer(null);
+      if (clearPrivateQueries) {
+        queryClient.removeQueries({
+          predicate: (query) => query.queryKey[0] !== 'public-catalog',
+        });
+      }
+    },
+    [queryClient],
+  );
 
   const loadAccountAndCustomer = useCallback(async (userId: string | undefined) => {
     if (!supabase || !userId) {
@@ -115,9 +122,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (active) setLoading(false);
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!nextSession) {
-        clearSessionState();
+        clearSessionState(event === 'SIGNED_OUT');
         setLoading(false);
         return;
       }

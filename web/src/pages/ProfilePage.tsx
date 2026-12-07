@@ -53,9 +53,9 @@ export function ProfilePage() {
 
   return (
     <PublicShell hideChatbot={role !== 'customer'}>
-      <main className="mx-auto max-w-[540px] px-5 py-10 sm:py-14 space-y-6">
+      <main className="mx-auto max-w-[540px] px-4 py-7 sm:px-5 sm:py-14 space-y-6">
         <div className="space-y-1">
-          <h1 className="font-display text-[28px] font-medium tracking-[-0.02em]">Your profile</h1>
+          <h1 className="font-display text-[30px] font-semibold tracking-[-0.025em]">Your profile</h1>
           <p className="text-[14px] text-ink-secondary">
             Role: <span className="font-medium text-ink capitalize">{role ?? 'account'}</span>
           </p>
@@ -63,7 +63,7 @@ export function ProfilePage() {
 
         <form
           onSubmit={handleSubmit}
-          className="rounded-[16px] border border-hairline bg-surface p-6 shadow-[var(--shadow-sm)] space-y-4"
+          className="rounded-[22px] border border-hairline bg-surface p-5 sm:p-6 shadow-[var(--shadow-sm)] space-y-4"
         >
           <div className="space-y-1.5">
             <Label htmlFor="prof-display">Display name</Label>
@@ -113,7 +113,12 @@ export function ProfilePage() {
           )}
 
           <div className="pt-2">
-            <Button type="submit" variant="primary" disabled={saving}>
+            <Button
+              type="submit"
+              variant="primary"
+              className="h-12 sm:h-10 w-full sm:w-auto rounded-full px-6"
+              disabled={saving}
+            >
               {saving ? (
                 <>
                   <Loader2 className="animate-spin" />

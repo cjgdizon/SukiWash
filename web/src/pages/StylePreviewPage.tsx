@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NumberTicker } from '@/components/ui/number-ticker';
-import { ThemeToggle } from '@/components/ui/theme-toggle';
 
 const HERO_TICKET: SukiTicketData = {
   bookingCode: 'SW-2026-4819',
@@ -169,10 +168,6 @@ export function StylePreviewPage() {
           </div>
 
           <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <Button variant="secondary" size="sm">
-              Staff login
-            </Button>
             <Button variant="primary" size="sm">
               Book a wash
             </Button>

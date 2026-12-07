@@ -38,7 +38,7 @@ export function Dialog({ open, onClose, title, description, children, className 
       <div
         className={cn(
           'relative z-10 w-full sm:max-w-[460px] max-h-[90dvh] overflow-y-auto',
-          'rounded-t-[16px] sm:rounded-[16px] border border-hairline bg-surface p-5 shadow-[var(--shadow-float)]',
+          'rounded-t-[24px] sm:rounded-[20px] border border-hairline bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[var(--shadow-float)]',
           className,
         )}
       >
@@ -55,9 +55,9 @@ export function Dialog({ open, onClose, title, description, children, className 
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="rounded-[8px] p-1.5 text-ink-muted hover:bg-raised hover:text-ink transition-colors duration-150"
+            className="inline-flex size-10 sm:size-8 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-raised hover:text-ink transition-colors duration-150 cursor-pointer"
           >
-            <X className="size-4 stroke-[1.5]" />
+            <X className="size-4 stroke-[1.75]" />
           </button>
         </div>
         <div className="pt-4">{children}</div>

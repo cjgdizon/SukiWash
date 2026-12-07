@@ -171,7 +171,7 @@ export function OwnerReportsPage() {
         {/* Header + Period switcher */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-1">
-            <h1 className="font-display text-[30px] sm:text-[34px] font-medium leading-tight tracking-[-0.02em]">
+            <h1 className="font-display text-[32px] sm:text-[36px] font-semibold leading-tight tracking-[-0.025em]">
               Shop report
             </h1>
             <p className="text-[14px] text-ink-secondary font-mono tabular-nums">
@@ -179,7 +179,7 @@ export function OwnerReportsPage() {
             </p>
           </div>
 
-          <div className="inline-flex rounded-[10px] border border-hairline bg-surface p-1 self-start">
+          <div className="inline-flex rounded-full border border-hairline bg-surface p-1.5 shadow-[var(--shadow-sm)] self-start">
             {(
               [
                 ['today', 'Today'],
@@ -192,10 +192,10 @@ export function OwnerReportsPage() {
                 type="button"
                 onClick={() => setPeriod(key)}
                 className={cn(
-                  'rounded-[7px] px-3.5 py-1.5 text-[13px] font-medium transition-colors duration-150 cursor-pointer',
+                  'rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors duration-150 cursor-pointer',
                   period === key
-                    ? 'bg-accent text-accent-foreground'
-                    : 'text-ink-secondary hover:text-ink',
+                    ? 'bg-accent text-accent-foreground shadow-[var(--shadow-sm)]'
+                    : 'text-ink-secondary hover:bg-raised/60 hover:text-ink',
                 )}
               >
                 {label}
@@ -206,9 +206,9 @@ export function OwnerReportsPage() {
 
         {/* Stat Row (4 equal height cards, numbers only) */}
         <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <div className="rounded-[12px] border border-hairline bg-surface p-5 shadow-[var(--shadow-sm)]">
+          <div className="rounded-[20px] border border-hairline bg-surface p-5 shadow-[var(--shadow-sm)]">
             <p className="text-[13px] text-ink-secondary">Paid revenue</p>
-            <p className="mt-2 font-mono text-[28px] font-medium leading-none text-ink">
+            <p className="mt-2 font-mono text-[28px] font-semibold leading-none text-ink">
               <NumberTicker value={paidSales} prefix="₱" decimalPlaces={2} />
             </p>
             <p className="mt-2.5 text-[12px] text-ink-muted">
@@ -216,9 +216,9 @@ export function OwnerReportsPage() {
             </p>
           </div>
 
-          <div className="rounded-[12px] border border-hairline bg-surface p-5 shadow-[var(--shadow-sm)]">
+          <div className="rounded-[20px] border border-hairline bg-surface p-5 shadow-[var(--shadow-sm)]">
             <p className="text-[13px] text-ink-secondary">Cars washed</p>
-            <p className="mt-2 font-mono text-[28px] font-medium leading-none text-ink">
+            <p className="mt-2 font-mono text-[28px] font-semibold leading-none text-ink">
               <NumberTicker value={completedWashes} />
             </p>
             <p className="mt-2.5 text-[12px] text-ink-muted">
@@ -226,17 +226,17 @@ export function OwnerReportsPage() {
             </p>
           </div>
 
-          <div className="rounded-[12px] border border-hairline bg-surface p-5 shadow-[var(--shadow-sm)]">
+          <div className="rounded-[20px] border border-hairline bg-surface p-5 shadow-[var(--shadow-sm)]">
             <p className="text-[13px] text-ink-secondary">Average wash time</p>
-            <p className="mt-2 font-mono text-[28px] font-medium leading-none text-ink">
+            <p className="mt-2 font-mono text-[28px] font-semibold leading-none text-ink">
               <NumberTicker value={avgWashMinutes} suffix=" min" />
             </p>
             <p className="mt-2.5 text-[12px] text-ink-muted">Wash start to ready</p>
           </div>
 
-          <div className="rounded-[12px] border border-hairline bg-surface p-5 shadow-[var(--shadow-sm)]">
+          <div className="rounded-[20px] border border-hairline bg-surface p-5 shadow-[var(--shadow-sm)]">
             <p className="text-[13px] text-ink-secondary">No-shows</p>
-            <p className="mt-2 font-mono text-[28px] font-medium leading-none text-ink">
+            <p className="mt-2 font-mono text-[28px] font-semibold leading-none text-ink">
               <NumberTicker value={noShowCount} />
             </p>
             <p className="mt-2.5 text-[12px] text-ink-muted">Marked in period</p>
@@ -245,7 +245,7 @@ export function OwnerReportsPage() {
 
         {/* Main Chart (2/3) + Ranked Packages List (1/3) */}
         <section className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-stretch">
-          <div className="lg:col-span-8 rounded-[14px] border border-hairline bg-surface p-5 shadow-[var(--shadow-sm)] flex flex-col">
+          <div className="lg:col-span-8 rounded-[22px] border border-hairline bg-surface p-6 shadow-[var(--shadow-sm)] flex flex-col">
             <div className="flex items-baseline justify-between gap-2 pb-4">
               <h2 className="font-display text-[18px] font-medium text-ink">Revenue by day</h2>
               <span className="font-mono text-[12px] text-ink-muted tabular-nums">PHP</span>
