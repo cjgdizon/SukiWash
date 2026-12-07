@@ -342,8 +342,8 @@ export function BookWashPage() {
   const canConfirm = Boolean(activeVehicle && activePackage && activeSlot && !submitting);
 
   return (
-    <PublicShell>
-      <main className="mx-auto max-w-[1200px] px-5 pt-8 pb-32 sm:px-8 lg:pb-16 space-y-6">
+    <PublicShell hideMobileNav>
+      <main className="mx-auto max-w-[1200px] px-4 pt-6 pb-36 sm:px-8 sm:pt-8 lg:pb-16 space-y-6">
         <BlurFade delay={0.04} className="space-y-1">
           <Link
             to="/bookings"
@@ -403,7 +403,7 @@ export function BookWashPage() {
                         id="q-type"
                         value={quickTypeId || activeTypes[0]?.vehicle_type_id || ''}
                         onChange={(e) => setQuickTypeId(e.target.value)}
-                        className="flex h-10 w-full rounded-[9px] border border-hairline bg-surface px-3 text-[14px] text-ink"
+                        className="flex h-11 sm:h-10 w-full rounded-[12px] sm:rounded-[9px] border border-hairline bg-surface px-3.5 sm:px-3 text-[16px] sm:text-[14px] text-ink"
                       >
                         {activeTypes.map((vt) => (
                           <option key={vt.vehicle_type_id} value={vt.vehicle_type_id}>
@@ -566,7 +566,7 @@ export function BookWashPage() {
                 </div>
 
                 {/* Date strip */}
-                <div className="flex gap-2 overflow-x-auto pb-1">
+                <div className="flex gap-2 overflow-x-auto pb-1.5 snap-x">
                   {dateChoices.map((d) => (
                     <button
                       key={d.value}
@@ -576,7 +576,7 @@ export function BookWashPage() {
                         setSelectedSlotStart('');
                       }}
                       className={cn(
-                        'shrink-0 rounded-full border px-4 py-2 text-[13px] font-medium cursor-pointer',
+                        'shrink-0 snap-start min-h-[44px] sm:min-h-0 rounded-full border px-4 py-2 text-[14px] sm:text-[13px] font-medium cursor-pointer',
                         'transition-[border-color,background-color,color] duration-150',
                         selectedDate === d.value
                           ? 'border-accent bg-accent text-accent-foreground shadow-[var(--shadow-sm)]'
@@ -608,7 +608,7 @@ export function BookWashPage() {
                           type="button"
                           onClick={() => setSelectedSlotStart(slot.starts_at)}
                           className={cn(
-                            'rounded-[16px] border px-3.5 py-2.5 text-left cursor-pointer shadow-[var(--shadow-sm)]',
+                            'min-h-[56px] rounded-[16px] border px-3.5 py-2.5 text-left cursor-pointer shadow-[var(--shadow-sm)]',
                             'transition-[border-color,background-color] duration-150',
                             isSelected
                               ? 'border-accent bg-raised/45'
@@ -664,26 +664,24 @@ export function BookWashPage() {
       </main>
 
       {/* Pinned mobile bottom summary bar */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-surface/95 backdrop-blur-md px-4 py-3 lg:hidden">
-        <div className="mx-auto flex max-w-[640px] items-center justify-between gap-4">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-surface/95 backdrop-blur-xl px-4 pt-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(22,36,54,0.08)] lg:hidden">
+        <div className="mx-auto flex max-w-[640px] items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="font-mono text-[18px] font-medium text-ink tabular-nums leading-none">
+            <p className="font-mono text-[19px] font-semibold text-ink tabular-nums leading-none">
               {formatPhp(totalPhp)}
             </p>
-            <p className="text-[12px] text-ink-muted truncate mt-1">
+            <p className="text-[12.5px] text-ink-muted truncate mt-1">
               {totalMinutes > 0 ? formatDuration(totalMinutes) : 'Pick services'}
               {activeSlot ? ` · ${formatManilaTime(activeSlot.starts_at)}` : ' · Pick a time'}
             </p>
           </div>
-          <Button
-            variant="primary"
-            size="lg"
+          <ShimmerButton
             disabled={!canConfirm}
             onClick={handleConfirm}
-            className="shrink-0"
+            className="h-12 px-5 shrink-0 text-[14.5px]"
           >
             {submitting ? 'Reserving' : 'Confirm booking'}
-          </Button>
+          </ShimmerButton>
         </div>
       </div>
     </PublicShell>

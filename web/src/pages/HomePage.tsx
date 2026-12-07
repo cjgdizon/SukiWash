@@ -145,8 +145,8 @@ export function HomePage() {
     <PublicShell>
       {/* Dribbble-inspired spacious hero on the Color Hunt sky-blue canvas */}
       <section className="relative overflow-hidden border-b border-hairline">
-        <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-8 sm:py-8">
-          <div className="relative overflow-hidden rounded-[30px] border border-border-strong/75 bg-gradient-to-br from-surface via-page to-raised/65 px-6 pt-10 pb-8 sm:px-10 sm:pt-14 sm:pb-10 lg:px-14 lg:pt-16 lg:pb-0 shadow-[var(--shadow-ticket)]">
+        <div className="mx-auto max-w-[1440px] px-3 py-3 sm:px-8 sm:py-8">
+          <div className="relative overflow-hidden rounded-[24px] sm:rounded-[30px] border border-border-strong/75 bg-gradient-to-br from-surface via-page to-raised/65 px-5 pt-7 pb-6 sm:px-10 sm:pt-14 sm:pb-10 lg:px-14 lg:pt-16 lg:pb-0 shadow-[var(--shadow-ticket)]">
             {/* Subtle architectural grid & map-like contour lines */}
             <AnimatedGridPattern
               width={52}
@@ -168,13 +168,13 @@ export function HomePage() {
               />
             </svg>
 
-            <div className="relative z-10 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-end">
+            <div className="relative z-10 grid grid-cols-1 gap-7 sm:gap-10 lg:grid-cols-12 lg:items-end">
               {/* Left column: bold display headline + signature quick-book pill */}
-              <div className="lg:col-span-7 space-y-6 lg:pb-14">
+              <div className="lg:col-span-7 space-y-5 sm:space-y-6 lg:pb-14">
                 <BlurFade delay={0.04}>
-                  <h1 className="font-display text-[40px] sm:text-[54px] lg:text-[62px] font-semibold leading-[1.02] tracking-[-0.03em] text-ink">
+                  <h1 className="font-display text-[33px] sm:text-[54px] lg:text-[62px] font-semibold leading-[1.06] sm:leading-[1.02] tracking-[-0.03em] text-ink">
                     Smarter carwash
-                    <span className="block">
+                    <span className="block min-h-[1.14em]">
                       with{' '}
                       <span className="italic font-medium text-accent">
                         <WordRotate words={HERO_PHRASES} />
@@ -185,48 +185,50 @@ export function HomePage() {
                 </BlurFade>
 
                 <BlurFade delay={0.1}>
-                  <p className="max-w-[46ch] text-[16px] sm:text-[17.5px] leading-[1.58] text-ink-secondary">
+                  <p className="max-w-[46ch] text-[15.5px] sm:text-[17.5px] leading-[1.55] text-ink-secondary">
                     Reserve a wash bay online or pull in as a walk-in. Scan your ticket QR at the
                     counter, track every rinse step live, and drive out on schedule.
                   </p>
                 </BlurFade>
 
                 {/* Signature Dribbble-style rounded quick-book pill bar */}
-                <BlurFade delay={0.16} className="space-y-2.5 pt-1">
+                <BlurFade delay={0.16} className="space-y-2 pt-0.5">
                   <p className="text-[12.5px] font-medium text-ink-muted">
                     Pick your vehicle size to view live open bay slots
                   </p>
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center w-full max-w-[520px] rounded-[24px] sm:rounded-full border border-border-strong bg-surface/95 p-1.5 shadow-[var(--shadow-ticket)] backdrop-blur-md">
-                    <div className="relative flex flex-1 items-center gap-2.5 pl-3.5 pr-2">
-                      <Car className="size-4 shrink-0 text-accent stroke-[1.75]" />
-                      <select
-                        aria-label="Vehicle size"
-                        value={currentTypeId}
-                        onChange={(e) => setSelectedTypeId(e.target.value)}
-                        className="h-10 w-full appearance-none bg-transparent pr-7 text-[14px] font-medium text-ink focus:outline-none cursor-pointer"
-                      >
-                        {activeTypes.length === 0 ? (
-                          <option value="">All vehicle sizes</option>
-                        ) : (
-                          activeTypes.map((vt) => (
-                            <option key={vt.vehicle_type_id} value={vt.vehicle_type_id}>
-                              {vt.name}
-                            </option>
-                          ))
-                        )}
-                      </select>
-                      <ChevronDown className="pointer-events-none absolute right-2.5 size-4 text-ink-muted stroke-[1.75]" />
-                    </div>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center w-full max-w-[520px] rounded-[22px] sm:rounded-full border border-border-strong bg-surface/95 p-2 sm:p-1.5 shadow-[var(--shadow-ticket)] backdrop-blur-md">
+                    <div className="flex flex-1 items-center justify-between gap-2 pl-2.5 pr-1 sm:pl-3.5 sm:pr-2">
+                      <div className="relative flex flex-1 items-center gap-2.5 min-w-0">
+                        <Car className="size-4 shrink-0 text-accent stroke-[1.75]" />
+                        <select
+                          aria-label="Vehicle size"
+                          value={currentTypeId}
+                          onChange={(e) => setSelectedTypeId(e.target.value)}
+                          className="h-11 sm:h-10 w-full appearance-none bg-transparent pr-7 text-[16px] sm:text-[14px] font-medium text-ink focus:outline-none cursor-pointer"
+                        >
+                          {activeTypes.length === 0 ? (
+                            <option value="">All vehicle sizes</option>
+                          ) : (
+                            activeTypes.map((vt) => (
+                              <option key={vt.vehicle_type_id} value={vt.vehicle_type_id}>
+                                {vt.name}
+                              </option>
+                            ))
+                          )}
+                        </select>
+                        <ChevronDown className="pointer-events-none absolute right-2 size-4 text-ink-muted stroke-[1.75]" />
+                      </div>
 
-                    {startingRate && (
-                      <span className="hidden sm:inline-flex items-center rounded-full bg-raised/80 px-3 py-1.5 font-mono text-[12px] font-medium text-ink tabular-nums shrink-0">
-                        From {formatPhp(startingRate.rate.price)}
-                      </span>
-                    )}
+                      {startingRate && (
+                        <span className="inline-flex items-center rounded-full bg-raised/85 px-2.5 py-1 font-mono text-[12px] font-medium text-ink tabular-nums shrink-0">
+                          From {formatPhp(startingRate.rate.price)}
+                        </span>
+                      )}
+                    </div>
 
                     <ShimmerButton
                       onClick={handleHeroQuickBook}
-                      className="w-full sm:w-auto shrink-0"
+                      className="h-12 sm:h-11 w-full sm:w-auto shrink-0 text-[15px] sm:text-[14px]"
                     >
                       Book a wash
                       <ArrowRight />
@@ -267,14 +269,14 @@ export function HomePage() {
 
               {/* Right column: Dribbble-inspired smartphone showcase rising from the hero floor */}
               <div className="lg:col-span-5 flex justify-center lg:justify-end">
-                <BlurFade delay={0.18} className="relative w-full max-w-[350px] lg:translate-y-3">
+                <BlurFade delay={0.18} className="relative w-full max-w-[260px] sm:max-w-[330px] lg:max-w-[350px] lg:translate-y-3">
                   {/* Subtle layered glow behind the phone frame using palette blue */}
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute -inset-4 rounded-[48px] bg-gradient-to-b from-accent/18 via-raised/40 to-transparent blur-2xl"
                   />
 
-                  <div className="relative rounded-[44px] border-[6px] border-ink/90 dark:border-border-strong bg-surface p-2 shadow-[var(--shadow-float)]">
+                  <div className="relative rounded-[36px] sm:rounded-[44px] border-[5px] sm:border-[6px] border-ink/90 dark:border-border-strong bg-surface p-1.5 sm:p-2 shadow-[var(--shadow-float)]">
                     <BorderBeam
                       size={160}
                       duration={8}
@@ -357,19 +359,19 @@ export function HomePage() {
       </div>
 
       {/* Magic UI BentoGrid — Why SukiWash */}
-      <section className="mx-auto max-w-[1440px] px-5 pt-16 pb-6 sm:px-8 sm:pt-20 space-y-8">
-        <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+      <section className="mx-auto max-w-[1440px] px-4 pt-11 pb-4 sm:px-8 sm:pt-20 sm:pb-6 space-y-6 sm:space-y-8">
+        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="max-w-[56ch] space-y-2">
-            <h2 className="font-display text-[30px] sm:text-[36px] font-semibold leading-[1.12] tracking-[-0.025em]">
+            <h2 className="font-display text-[26px] sm:text-[36px] font-semibold leading-[1.12] tracking-[-0.025em]">
               Built for faster, clearer car washes
             </h2>
-            <p className="text-[15.5px] text-ink-secondary">
+            <p className="text-[15px] sm:text-[15.5px] text-ink-secondary">
               Every part of a visit is connected from booking to counter release so you always know
               where your car stands.
             </p>
           </div>
-          <Link to="/bookings/new" className="self-start">
-            <InteractiveHoverButton>Check open slots</InteractiveHoverButton>
+          <Link to="/bookings/new" className="w-full sm:w-auto sm:self-start">
+            <InteractiveHoverButton className="w-full sm:w-auto">Check open slots</InteractiveHoverButton>
           </Link>
         </div>
 
@@ -466,13 +468,13 @@ export function HomePage() {
       </section>
 
       {/* Live Packages & Vehicle-Type Pricing */}
-      <section className="mx-auto max-w-[1440px] px-5 py-16 sm:px-8 sm:py-20 space-y-8">
-        <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+      <section className="mx-auto max-w-[1440px] px-4 py-12 sm:px-8 sm:py-20 space-y-6 sm:space-y-8">
+        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="max-w-[58ch] space-y-2">
-            <h2 className="font-display text-[30px] sm:text-[36px] font-semibold leading-[1.12] tracking-[-0.025em]">
+            <h2 className="font-display text-[26px] sm:text-[36px] font-semibold leading-[1.12] tracking-[-0.025em]">
               Wash packages by vehicle size
             </h2>
-            <p className="text-[15.5px] text-ink-secondary">
+            <p className="text-[15px] sm:text-[15.5px] text-ink-secondary">
               Prices and estimated durations pulled live from the shop menu. Switch vehicle type to
               check exact rates.
             </p>
@@ -482,7 +484,7 @@ export function HomePage() {
             <div
               role="tablist"
               aria-label="Vehicle type"
-              className="inline-flex flex-wrap gap-1 rounded-full border border-hairline bg-surface p-1.5 shadow-[var(--shadow-sm)] self-start"
+              className="flex max-w-full flex-nowrap overflow-x-auto sm:inline-flex sm:flex-wrap gap-1 rounded-full border border-hairline bg-surface p-1.5 shadow-[var(--shadow-sm)] self-start"
             >
               {activeTypes.map((vt) => (
                 <button
@@ -492,7 +494,7 @@ export function HomePage() {
                   aria-selected={vt.vehicle_type_id === currentTypeId}
                   onClick={() => setSelectedTypeId(vt.vehicle_type_id)}
                   className={cn(
-                    'rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors duration-150 cursor-pointer',
+                    'shrink-0 min-h-[40px] sm:min-h-0 rounded-full px-4 py-1.5 text-[13.5px] sm:text-[13px] font-medium transition-colors duration-150 cursor-pointer',
                     vt.vehicle_type_id === currentTypeId
                       ? 'bg-accent text-accent-foreground shadow-[var(--shadow-sm)]'
                       : 'text-ink-secondary hover:bg-raised/60 hover:text-ink',
@@ -635,7 +637,7 @@ export function HomePage() {
 
       {/* How it works + Operating Hours */}
       <section className="border-t border-hairline bg-surface/65">
-        <div className="mx-auto max-w-[1440px] px-5 py-16 sm:px-8 sm:py-20 grid grid-cols-1 gap-12 lg:grid-cols-12">
+        <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-8 sm:py-20 grid grid-cols-1 gap-10 lg:gap-12 lg:grid-cols-12">
           <div className="lg:col-span-7 space-y-6">
             <h2 className="font-display text-[28px] sm:text-[34px] font-semibold leading-[1.12] tracking-[-0.025em]">
               How a visit runs
@@ -709,28 +711,30 @@ export function HomePage() {
       </section>
 
       {/* Final conversion band */}
-      <section className="mx-auto max-w-[1440px] px-5 py-14 sm:px-8 sm:py-16">
-        <div className="relative overflow-hidden rounded-[28px] border border-border-strong bg-gradient-to-r from-raised/75 via-surface to-raised/65 px-6 py-10 sm:px-12 sm:py-12 shadow-[var(--shadow-ticket)]">
+      <section className="mx-auto max-w-[1440px] px-4 py-10 sm:px-8 sm:py-16">
+        <div className="relative overflow-hidden rounded-[24px] sm:rounded-[28px] border border-border-strong bg-gradient-to-r from-raised/75 via-surface to-raised/65 px-5 py-8 sm:px-12 sm:py-12 shadow-[var(--shadow-ticket)]">
           <DotPattern className="opacity-45 [mask-image:radial-gradient(520px_circle_at_right,white,transparent)]" />
           <div className="relative z-10 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
             <div className="max-w-[52ch] space-y-2">
-              <h2 className="font-display text-[28px] sm:text-[36px] font-semibold leading-[1.1] tracking-[-0.025em] text-ink">
+              <h2 className="font-display text-[26px] sm:text-[36px] font-semibold leading-[1.1] tracking-[-0.025em] text-ink">
                 Ready for a spotless drive?
               </h2>
-              <p className="text-[15.5px] text-ink-secondary">
+              <p className="text-[15px] sm:text-[15.5px] text-ink-secondary">
                 Reserve an open wash bay in under a minute and track your car from counter check-in
                 to ready for pickup.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <Link to="/bookings/new">
-                <ShimmerButton>
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 shrink-0">
+              <Link to="/bookings/new" className="w-full sm:w-auto">
+                <ShimmerButton className="h-12 sm:h-11 w-full sm:w-auto">
                   Book a wash
                   <ArrowRight />
                 </ShimmerButton>
               </Link>
-              <Link to="/catalog">
-                <InteractiveHoverButton>Explore packages</InteractiveHoverButton>
+              <Link to="/catalog" className="w-full sm:w-auto">
+                <InteractiveHoverButton className="w-full sm:w-auto">
+                  Explore packages
+                </InteractiveHoverButton>
               </Link>
             </div>
           </div>

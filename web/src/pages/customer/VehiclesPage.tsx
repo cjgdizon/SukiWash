@@ -124,11 +124,11 @@ export function VehiclesPage() {
 
   return (
     <PublicShell>
-      <main className="mx-auto max-w-[960px] px-5 py-10 sm:px-8 space-y-8">
+      <main className="mx-auto max-w-[960px] px-4 py-7 sm:px-8 sm:py-10 space-y-7 sm:space-y-8">
         <BlurFade delay={0.04}>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div className="space-y-1">
-              <h1 className="font-display text-[32px] sm:text-[38px] font-semibold leading-tight tracking-[-0.025em]">
+              <h1 className="font-display text-[30px] sm:text-[38px] font-semibold leading-tight tracking-[-0.025em]">
                 {isOnboarding && vehicles.length === 0 ? 'Add your first car' : 'My cars'}
               </h1>
               <p className="text-[15px] text-ink-secondary">
@@ -136,8 +136,8 @@ export function VehiclesPage() {
               </p>
             </div>
             {vehicles.length > 0 && (
-              <Link to="/bookings/new">
-                <ShimmerButton>
+              <Link to="/bookings/new" className="w-full sm:w-auto">
+                <ShimmerButton className="h-12 sm:h-11 w-full sm:w-auto">
                   Book a wash
                   <ArrowRight />
                 </ShimmerButton>
@@ -198,7 +198,7 @@ export function VehiclesPage() {
                 id="veh-type"
                 value={selectedTypeId}
                 onChange={(e) => setVehicleTypeId(e.target.value)}
-                className="flex h-10 w-full rounded-[9px] border border-hairline bg-surface px-3 text-[14px] text-ink focus:border-accent focus:outline-none"
+                className="flex h-11 sm:h-10 w-full rounded-[12px] sm:rounded-[9px] border border-hairline bg-surface px-3.5 sm:px-3 text-[16px] sm:text-[14px] text-ink focus:border-accent focus:outline-none"
               >
                 {activeTypes.map((vt) => (
                   <option key={vt.vehicle_type_id} value={vt.vehicle_type_id}>
@@ -241,7 +241,7 @@ export function VehiclesPage() {
               vehicles.map((veh) => (
                 <div
                   key={veh.vehicle_id}
-                  className="flex items-center justify-between gap-4 rounded-[20px] border border-hairline bg-surface p-4 sm:p-5 shadow-[var(--shadow-sm)]"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-[20px] border border-hairline bg-surface p-4 sm:p-5 shadow-[var(--shadow-sm)]"
                 >
                   <div className="space-y-1.5 min-w-0">
                     <PlateBadge plate={veh.plate_number} size="md" />
@@ -251,15 +251,16 @@ export function VehiclesPage() {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <Link to={`/bookings/new?vehicle=${veh.vehicle_id}`}>
-                      <Button variant="secondary" size="sm">
-                        Book
+                  <div className="flex items-center gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-0 border-hairline">
+                    <Link to={`/bookings/new?vehicle=${veh.vehicle_id}`} className="flex-1 sm:flex-none">
+                      <Button variant="secondary" size="sm" className="min-h-[42px] sm:min-h-0 w-full sm:w-auto rounded-full px-4">
+                        Book wash
                       </Button>
                     </Link>
                     <Button
                       variant="ghost"
                       size="icon"
+                      className="size-10 sm:size-9 rounded-full"
                       onClick={() => startEdit(veh)}
                       aria-label={`Edit ${veh.plate_number}`}
                     >
@@ -268,6 +269,7 @@ export function VehiclesPage() {
                     <Button
                       variant="ghost"
                       size="icon"
+                      className="size-10 sm:size-9 rounded-full"
                       onClick={() => setDeactivating(veh)}
                       aria-label={`Remove ${veh.plate_number}`}
                     >

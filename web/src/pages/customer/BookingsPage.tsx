@@ -373,19 +373,19 @@ export function BookingsPage() {
           maxOpacity={0.12}
           className="opacity-60 [mask-image:radial-gradient(600px_circle_at_top_right,white,transparent)]"
         />
-      <main className="relative z-10 mx-auto max-w-[1120px] px-5 py-8 sm:px-8 sm:py-10 space-y-10">
+      <main className="relative z-10 mx-auto max-w-[1120px] px-4 py-7 sm:px-8 sm:py-10 space-y-8 sm:space-y-10">
         <BlurFade delay={0.04}>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div className="space-y-1">
-              <h1 className="font-display text-[32px] sm:text-[38px] font-semibold leading-tight tracking-[-0.025em]">
+              <h1 className="font-display text-[30px] sm:text-[38px] font-semibold leading-tight tracking-[-0.025em]">
                 My bookings
               </h1>
               <p className="text-[15px] text-ink-secondary">
                 Updates live as soon as you book, check in, enter the wash bay, or finish pickup.
               </p>
             </div>
-            <Link to="/bookings/new">
-              <ShimmerButton>
+            <Link to="/bookings/new" className="w-full sm:w-auto">
+              <ShimmerButton className="h-12 sm:h-11 w-full sm:w-auto">
                 <Plus />
                 Book a wash
               </ShimmerButton>
@@ -438,14 +438,14 @@ export function BookingsPage() {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Star rating">
+                  <div className="flex items-center gap-1" role="radiogroup" aria-label="Star rating">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <button
                         key={star}
                         type="button"
                         onClick={() => setRatingScore(star)}
                         aria-label={`${star} stars`}
-                        className="rounded-[8px] p-1.5 hover:bg-raised transition-colors duration-150 cursor-pointer"
+                        className="inline-flex size-11 items-center justify-center rounded-full hover:bg-raised transition-colors duration-150 cursor-pointer"
                       >
                         <Star
                           className={cn(
@@ -541,6 +541,7 @@ export function BookingsPage() {
                           <Button
                             variant="secondary"
                             size="sm"
+                            className="min-h-[42px] sm:min-h-0 flex-1 sm:flex-none rounded-full px-4"
                             onClick={() => {
                               setRescheduleTarget({
                                 booking,
@@ -556,6 +557,7 @@ export function BookingsPage() {
                           <Button
                             variant="ghost"
                             size="sm"
+                            className="min-h-[42px] sm:min-h-0 flex-1 sm:flex-none rounded-full px-4"
                             onClick={() => {
                               setCancelTarget(booking);
                               setCancelReason('');
@@ -679,14 +681,14 @@ export function BookingsPage() {
             ) : reschedSlots.length === 0 ? (
               <p className="text-[13px] text-ink-secondary">No open slots on this date.</p>
             ) : (
-              <div className="grid grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-56 overflow-y-auto pr-1">
                 {reschedSlots.map((slot) => (
                   <button
                     key={slot.starts_at}
                     type="button"
                     onClick={() => setReschedSlot(slot.starts_at)}
                     className={cn(
-                      'rounded-[8px] border px-2.5 py-2 text-left font-mono text-[12px] cursor-pointer',
+                      'min-h-[44px] sm:min-h-0 rounded-[12px] border px-3 py-2 text-left font-mono text-[13px] sm:text-[12px] cursor-pointer',
                       reschedSlot === slot.starts_at
                         ? 'border-accent bg-accent text-accent-foreground'
                         : 'border-hairline bg-page text-ink hover:border-border-strong',

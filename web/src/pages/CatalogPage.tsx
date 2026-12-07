@@ -61,14 +61,14 @@ export function CatalogPage() {
           className="opacity-65 [mask-image:radial-gradient(640px_circle_at_top_right,white,transparent)]"
         />
 
-        <main className="relative z-10 mx-auto max-w-[1440px] px-5 py-10 sm:px-8 sm:py-14 space-y-10">
+        <main className="relative z-10 mx-auto max-w-[1440px] px-4 py-7 sm:px-8 sm:py-14 space-y-8 sm:space-y-10">
           <BlurFade delay={0.04}>
-            <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-              <div className="space-y-2">
-                <h1 className="font-display text-[34px] sm:text-[42px] font-semibold leading-[1.08] tracking-[-0.025em]">
+            <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+              <div className="space-y-1.5">
+                <h1 className="font-display text-[30px] sm:text-[42px] font-semibold leading-[1.08] tracking-[-0.025em]">
                   Service catalog
                 </h1>
-                <p className="text-[15.5px] text-ink-secondary max-w-[60ch]">
+                <p className="text-[15px] sm:text-[15.5px] text-ink-secondary max-w-[60ch]">
                   Select your vehicle size to see exact prices and wash durations. All packages can
                   be paired with any add-on during booking.
                 </p>
@@ -78,7 +78,7 @@ export function CatalogPage() {
                 <div
                   role="tablist"
                   aria-label="Vehicle type"
-                  className="inline-flex flex-wrap gap-1 rounded-full border border-hairline bg-surface p-1.5 shadow-[var(--shadow-sm)] self-start"
+                  className="flex max-w-full flex-nowrap overflow-x-auto sm:inline-flex sm:flex-wrap gap-1 rounded-full border border-hairline bg-surface p-1.5 shadow-[var(--shadow-sm)] self-start"
                 >
                   {activeTypes.map((vt) => (
                     <button
@@ -88,7 +88,7 @@ export function CatalogPage() {
                       aria-selected={vt.vehicle_type_id === currentTypeId}
                       onClick={() => setSelectedTypeId(vt.vehicle_type_id)}
                       className={cn(
-                        'rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors duration-150 cursor-pointer',
+                        'shrink-0 min-h-[40px] sm:min-h-0 rounded-full px-4 py-1.5 text-[13.5px] sm:text-[13px] font-medium transition-colors duration-150 cursor-pointer',
                         vt.vehicle_type_id === currentTypeId
                           ? 'bg-accent text-accent-foreground shadow-[var(--shadow-sm)]'
                           : 'text-ink-secondary hover:bg-raised/60 hover:text-ink',
@@ -177,7 +177,7 @@ export function CatalogPage() {
                               className="block"
                             >
                               {isFeatured ? (
-                                <ShimmerButton className="w-full">
+                                <ShimmerButton className="h-12 sm:h-11 w-full">
                                   Book with this package
                                   <ArrowRight />
                                 </ShimmerButton>

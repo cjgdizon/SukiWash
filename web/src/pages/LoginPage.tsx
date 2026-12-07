@@ -52,7 +52,7 @@ export function LoginPage() {
           maxOpacity={0.16}
           className="opacity-70 [mask-image:radial-gradient(500px_circle_at_center,white,transparent)]"
         />
-        <main className="relative z-10 mx-auto flex max-w-[440px] flex-col justify-center px-5 py-14 sm:py-20">
+        <main className="relative z-10 mx-auto flex max-w-[440px] flex-col justify-center px-4 py-8 sm:px-5 sm:py-20">
         <BlurFade delay={0.04}>
         <div className="relative overflow-hidden rounded-[26px] border border-border-strong bg-surface p-6 sm:p-8 shadow-[var(--shadow-ticket)] space-y-6">
           <BorderBeam
@@ -108,7 +108,7 @@ export function LoginPage() {
               />
             </div>
 
-            <ShimmerButton type="submit" className="w-full" disabled={submitting}>
+            <ShimmerButton type="submit" className="h-12 sm:h-11 w-full" disabled={submitting}>
               {submitting ? (
                 <>
                   <Loader2 className="animate-spin" />

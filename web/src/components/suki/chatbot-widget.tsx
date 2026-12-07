@@ -144,13 +144,13 @@ export function ChatbotWidget() {
           aria-label="SukiWash helper"
           className={cn(
             'fixed z-50 flex flex-col bg-surface border border-hairline shadow-[var(--shadow-float)]',
-            'inset-0 sm:inset-auto sm:bottom-20 sm:right-5 sm:h-[520px] sm:w-[380px] sm:rounded-[16px] overflow-hidden',
+            'inset-0 pt-[env(safe-area-inset-top)] sm:pt-0 sm:inset-auto sm:bottom-20 sm:right-5 sm:h-[520px] sm:w-[380px] sm:rounded-[20px] overflow-hidden',
           )}
         >
           {/* Header */}
           <div className="flex items-center justify-between gap-3 border-b border-hairline px-4 py-3.5 bg-surface">
             <div>
-              <h2 className="font-display text-[16px] font-medium text-ink leading-tight">
+              <h2 className="font-display text-[16px] font-semibold text-ink leading-tight">
                 SukiWash helper
               </h2>
               <p className="text-[12px] text-ink-muted">
@@ -161,9 +161,9 @@ export function ChatbotWidget() {
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close helper"
-              className="rounded-[8px] p-1.5 text-ink-muted hover:bg-raised hover:text-ink transition-colors duration-150"
+              className="inline-flex size-10 sm:size-8 items-center justify-center rounded-full text-ink-muted hover:bg-raised hover:text-ink transition-colors duration-150 cursor-pointer"
             >
-              <X className="size-4 stroke-[1.5]" />
+              <X className="size-5 sm:size-4 stroke-[1.75]" />
             </button>
           </div>
 
@@ -222,14 +222,14 @@ export function ChatbotWidget() {
 
           {/* Quick-reply chips */}
           <div className="border-t border-hairline bg-surface px-3.5 pt-2.5 pb-2">
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-nowrap overflow-x-auto sm:flex-wrap gap-1.5 pb-0.5">
               {QUICK_REPLIES.map((chip) => (
                 <button
                   key={chip}
                   type="button"
                   onClick={() => void askQuestion(chip)}
                   disabled={sending}
-                  className="rounded-[7px] border border-hairline bg-raised/70 px-2.5 py-1 text-[12px] text-ink-secondary hover:bg-raised hover:text-ink transition-colors duration-150 cursor-pointer disabled:opacity-50"
+                  className="shrink-0 rounded-full border border-hairline bg-raised/70 px-3 py-1.5 text-[12.5px] text-ink-secondary hover:bg-raised hover:text-ink transition-colors duration-150 cursor-pointer disabled:opacity-50"
                 >
                   {chip}
                 </button>
@@ -240,7 +240,7 @@ export function ChatbotWidget() {
           {/* Composer */}
           <form
             onSubmit={handleSubmit}
-            className="flex items-center gap-2 border-t border-hairline bg-surface p-3"
+            className="flex items-center gap-2 border-t border-hairline bg-surface p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3"
           >
             <input
               type="text"
@@ -248,28 +248,28 @@ export function ChatbotWidget() {
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask about services, prices, or hours"
               maxLength={500}
-              className="h-9 flex-1 rounded-[8px] border border-hairline bg-page px-3 text-[14px] text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+              className="h-11 sm:h-9 flex-1 rounded-full sm:rounded-[10px] border border-hairline bg-page px-4 sm:px-3 text-[16px] sm:text-[14px] text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
             />
             <button
               type="submit"
               disabled={!input.trim() || sending}
               aria-label="Send question"
-              className="inline-flex size-9 items-center justify-center rounded-[8px] bg-accent text-accent-foreground hover:bg-accent-hover disabled:opacity-45 transition-[background-color,transform] duration-150 active:scale-[0.97] cursor-pointer"
+              className="inline-flex size-11 sm:size-9 shrink-0 items-center justify-center rounded-full sm:rounded-[10px] bg-accent text-accent-foreground hover:bg-accent-hover disabled:opacity-45 transition-[background-color,transform] duration-150 active:scale-[0.97] cursor-pointer"
             >
-              <Send className="size-4 stroke-[1.5]" />
+              <Send className="size-4 stroke-[1.75]" />
             </button>
           </form>
         </section>
       )}
 
-      {/* Calm round sunlit tangerine button — no glow, no pulse */}
+      {/* Floating helper trigger lifted cleanly above mobile bottom navigation & booking bars */}
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-label={open ? 'Close SukiWash helper' : 'Open SukiWash helper'}
         aria-expanded={open}
         className={cn(
-          'fixed bottom-5 right-5 z-40 flex size-13 items-center justify-center rounded-full',
+          'fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 md:bottom-5 md:right-5 z-40 flex size-12 md:size-13 items-center justify-center rounded-full',
           'bg-accent text-accent-foreground shadow-[var(--shadow-float)]',
           'hover:bg-accent-hover active:scale-[0.96] transition-[background-color,transform] duration-150 ease-[var(--ease-suki)] cursor-pointer',
           open && 'hidden sm:flex',
