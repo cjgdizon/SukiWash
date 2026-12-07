@@ -3,21 +3,18 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   ArrowUpRight,
-  CalendarClock,
   Car,
   Check,
   ChevronDown,
   Clock,
   Droplets,
   MapPin,
-  QrCode,
   Timer,
-  Wallet,
 } from 'lucide-react';
 import { PublicShell } from '@/components/suki/public-shell';
 import { SocialIcons } from '@/components/suki/social-icons';
+import { WashFeatureShowcase } from '@/components/suki/wash-feature-showcase';
 import { AnimatedGridPattern } from '@/components/ui/animated-grid-pattern';
-import { BentoCard, BentoGrid } from '@/components/ui/bento-grid';
 import { BlurFade } from '@/components/ui/blur-fade';
 import { BorderBeam } from '@/components/ui/border-beam';
 import { DotPattern } from '@/components/ui/dot-pattern';
@@ -408,7 +405,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Magic UI BentoGrid — Why SukiWash */}
+      {/* Interactive SukiWash Product Showcase */}
       <section className="mx-auto max-w-[1440px] px-4 pt-11 pb-4 sm:px-8 sm:pt-20 sm:pb-6 space-y-6 sm:space-y-8">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="max-w-[56ch] space-y-2">
@@ -425,96 +422,11 @@ export function HomePage() {
           </Link>
         </div>
 
-        <BentoGrid>
-          <BentoCard
-            className="md:col-span-7"
-            icon={<Timer />}
-            title="Live wash tracker and countdown"
-            description="Follow your vehicle across every stage from arrival to ready for pickup, complete with a synchronized wash timer and estimated finish time."
-            href="/bookings"
-            cta="Open my bookings"
-            background={
-              <DotPattern className="opacity-35 [mask-image:radial-gradient(320px_circle_at_top_right,white,transparent)]" />
-            }
-          >
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              {['Arrived', 'Waiting', 'Washing', 'Ready'].map((stage, idx) => (
-                <div
-                  key={stage}
-                  className={cn(
-                    'inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[12.5px] font-medium',
-                    idx === 2
-                      ? 'border-accent bg-accent text-accent-foreground'
-                      : idx < 2
-                        ? 'border-border-strong bg-raised/80 text-ink'
-                        : 'border-hairline bg-page text-ink-muted',
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'size-1.5 rounded-full',
-                      idx === 2
-                        ? 'bg-accent-foreground'
-                        : idx < 2
-                          ? 'bg-accent'
-                          : 'bg-ink-muted/50',
-                    )}
-                  />
-                  <span>{stage}</span>
-                </div>
-              ))}
-            </div>
-          </BentoCard>
-
-          <BentoCard
-            className="md:col-span-5"
-            icon={<QrCode />}
-            title="Instant QR counter check-in"
-            description="Every booking generates a scannable ticket QR and code delivered by email and SMS. Pull up, scan at the counter, and hand over the keys."
-            href="/bookings/new"
-            cta="Reserve a ticket"
-          />
-
-          <BentoCard
-            className="md:col-span-5"
-            icon={<Wallet />}
-            title="Pay at the counter with Cash or QR Ph"
-            description="No online prepayment needed. Settle via Cash or QR Ph (GCash and Maya) once your wash is ready and receive your receipt by email."
-            href="/catalog"
-            cta="See transparent prices"
-          />
-
-          <BentoCard
-            className="md:col-span-7"
-            icon={<CalendarClock />}
-            title="Reserved 30-minute bays or walk-in"
-            description="Book an open bay ahead of time or drive straight in. Live bay capacity prevents double-booking while keeping walk-in wait times honest."
-            background={
-              <div className="absolute -right-8 -top-8 size-44 rounded-full bg-raised/60 blur-2xl" />
-            }
-          >
-            <div className="grid grid-cols-3 gap-3 max-w-[420px]">
-              <div className="rounded-[14px] border border-hairline bg-page/90 p-3">
-                <p className="text-[11.5px] text-ink-muted">Active bays</p>
-                <p className="font-mono text-[20px] font-semibold text-ink tabular-nums mt-0.5">
-                  {activeBayCount > 0 ? <NumberTicker value={activeBayCount} /> : '—'}
-                </p>
-              </div>
-              <div className="rounded-[14px] border border-hairline bg-page/90 p-3">
-                <p className="text-[11.5px] text-ink-muted">Change cutoff</p>
-                <p className="font-mono text-[18px] font-semibold text-ink tabular-nums mt-0.5">
-                  {formatDuration(catalog?.settings?.cancel_cutoff_minutes ?? 120)}
-                </p>
-              </div>
-              <div className="rounded-[14px] border border-hairline bg-page/90 p-3">
-                <p className="text-[11.5px] text-ink-muted">Late grace</p>
-                <p className="font-mono text-[18px] font-semibold text-ink tabular-nums mt-0.5">
-                  {catalog?.settings?.late_grace_minutes ?? 15} min
-                </p>
-              </div>
-            </div>
-          </BentoCard>
-        </BentoGrid>
+        <WashFeatureShowcase
+          bays={catalog?.bays ?? []}
+          settings={catalog?.settings}
+          hoursSummary={hoursSummary}
+        />
       </section>
 
       {/* Live Packages & Vehicle-Type Pricing */}
