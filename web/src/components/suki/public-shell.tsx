@@ -17,7 +17,6 @@ import {
 } from 'lucide-react';
 import { BrandMark } from '@/components/suki/brand-mark';
 import { ChatbotWidget } from '@/components/suki/chatbot-widget';
-import { SocialIcons } from '@/components/suki/social-icons';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { requireSupabase } from '@/lib/api';
@@ -329,36 +328,27 @@ export function PublicShell({
           showMobileBottomNav && 'pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0',
         )}
       >
-        <div className="mx-auto flex max-w-[1440px] flex-col gap-5 px-5 py-8 text-[13.5px] text-ink-muted sm:px-8">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="space-y-1.5">
-              <BrandMark />
-              <p className="text-[13px] text-ink-secondary">
-                1191 Pablo Ocampo Sr. Extension, Brgy. Sta. Cruz, Makati City
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-              <Link to="/" className="py-1 hover:text-ink transition-colors duration-150">
-                Home
-              </Link>
-              <a href="/#about" className="py-1 hover:text-ink transition-colors duration-150">
-                About us
-              </a>
-              <Link to="/catalog" className="py-1 hover:text-ink transition-colors duration-150">
-                Packages
-              </Link>
-              <Link to="/bookings/new" className="py-1 hover:text-ink transition-colors duration-150">
-                Book a wash
-              </Link>
-            </div>
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-5 py-7 text-[13.5px] text-ink-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <div className="space-y-1.5">
+            <BrandMark />
+            <p className="text-[13px] text-ink-secondary">
+              1191 Pablo Ocampo Sr. Extension, Brgy. Sta. Cruz, Makati City
+            </p>
           </div>
 
-          <div className="flex flex-col gap-3 border-t border-hairline pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[12.5px] text-ink-muted">
-              Open daily 7:00 AM to 7:00 PM · Appointments and walk-ins
-            </p>
-            <SocialIcons />
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <Link to="/" className="py-1 hover:text-ink transition-colors duration-150">
+              Home
+            </Link>
+            <a href="/#about" className="py-1 hover:text-ink transition-colors duration-150">
+              About us
+            </a>
+            <Link to="/catalog" className="py-1 hover:text-ink transition-colors duration-150">
+              Packages
+            </Link>
+            <Link to="/bookings/new" className="py-1 hover:text-ink transition-colors duration-150">
+              Book a wash
+            </Link>
           </div>
         </div>
       </footer>
