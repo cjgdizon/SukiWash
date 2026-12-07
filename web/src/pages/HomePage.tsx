@@ -175,15 +175,12 @@ export function HomePage() {
               {/* Left column: bold display headline + signature quick-book pill */}
               <div className="lg:col-span-7 space-y-5 sm:space-y-6 lg:pb-14">
                 <BlurFade delay={0.04}>
-                  <h1 className="font-display text-[33px] sm:text-[54px] lg:text-[62px] font-semibold leading-[1.06] sm:leading-[1.02] tracking-[-0.03em] text-ink">
-                    Smarter carwash
-                    <span className="block min-h-[1.14em]">
-                      with{' '}
-                      <span className="italic font-medium text-accent">
-                        <WordRotate words={HERO_PHRASES} />
-                      </span>
+                  <h1 className="font-display text-[30px] sm:text-[52px] lg:text-[60px] font-semibold leading-[1.14] sm:leading-[1.08] tracking-[-0.03em] text-ink space-y-0.5">
+                    <span className="block">Smarter carwash with</span>
+                    <span className="block italic font-medium text-accent">
+                      <WordRotate words={HERO_PHRASES} />
                     </span>
-                    and spotless bays
+                    <span className="block">and spotless bays</span>
                   </h1>
                 </BlurFade>
 

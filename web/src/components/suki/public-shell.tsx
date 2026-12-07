@@ -18,7 +18,6 @@ import {
 import { BrandMark } from '@/components/suki/brand-mark';
 import { ChatbotWidget } from '@/components/suki/chatbot-widget';
 import { Button } from '@/components/ui/button';
-import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { requireSupabase } from '@/lib/api';
 import { roleHomePath, useAuth } from '@/lib/auth';
 import { isSupabaseConfigured } from '@/lib/supabase';
@@ -125,8 +124,6 @@ export function PublicShell({
 
           {/* Right: Actions & pill CTA */}
           <div className="flex items-center justify-end gap-1.5 sm:gap-2">
-            <ThemeToggle />
-
             {isCustomer && (
               <Link
                 to="/notifications"

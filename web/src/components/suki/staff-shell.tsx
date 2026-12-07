@@ -3,7 +3,6 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { LogOut, User } from 'lucide-react';
 import { BrandMark } from '@/components/suki/brand-mark';
 import { Button } from '@/components/ui/button';
-import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { useAuth } from '@/lib/auth';
 import { cn } from '@/lib/utils';
 
@@ -99,7 +98,6 @@ export function StaffShell({
                 <User className="size-4 text-ink-muted stroke-[1.5] shrink-0" />
                 <span className="truncate">{account?.display_name ?? roleLabel}</span>
               </Link>
-              <ThemeToggle />
             </div>
             <Button variant="ghost" size="sm" onClick={handleSignOut} className="w-full justify-start rounded-full">
               <LogOut />
@@ -115,7 +113,6 @@ export function StaffShell({
             <div className="flex h-14 items-center justify-between px-4">
               <BrandMark />
               <div className="flex items-center gap-1">
-                <ThemeToggle />
                 <Button variant="ghost" size="icon" onClick={handleSignOut} aria-label="Sign out">
                   <LogOut />
                 </Button>
@@ -161,7 +158,6 @@ export function StaffShell({
 
           <div className="flex items-center gap-2">
             {headerRight}
-            <ThemeToggle />
             <Link
               to="/profile"
               className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-full border border-hairline bg-surface px-3 text-[13px] font-medium text-ink hover:bg-raised transition-colors duration-150"
