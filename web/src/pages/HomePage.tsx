@@ -23,13 +23,6 @@ import { formatSqlTime, splitInclusions, WEEKDAY_NAMES } from '@/lib/api';
 import { formatDuration, formatPhp } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-const HERO_SERVICE_CHIPS = [
-  'Snow foam hand wash',
-  'Interior vacuum',
-  'Carnauba hand wax',
-  'Underchassis rinse',
-];
-
 const WASH_STANDARDS = [
   'Snow Foam Wash',
   'Microfiber Hand Dry',
@@ -209,23 +202,6 @@ export function HomePage() {
             </BlurFade>
 
             <BlurFade delay={0.1}>
-              <ul
-                aria-label="Core car wash services"
-                className="flex flex-wrap items-center gap-2"
-              >
-                {HERO_SERVICE_CHIPS.map((chip) => (
-                  <li
-                    key={chip}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-deep/65 backdrop-blur-md px-3.5 py-1 text-[12.5px] sm:text-[13px] font-medium text-ink-secondary"
-                  >
-                    <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
-                    <span>{chip}</span>
-                  </li>
-                ))}
-              </ul>
-            </BlurFade>
-
-            <BlurFade delay={0.14}>
               <p className="max-w-[46ch] text-[15.5px] sm:text-[17.5px] leading-[1.58] text-ink-secondary">
                 Thorough hand washes, interior vacuuming, and hand-applied carnauba wax in Brgy.
                 Sta. Cruz, Makati City. Reserve a bay ahead or pull in whenever your car needs a
