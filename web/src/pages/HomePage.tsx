@@ -30,14 +30,14 @@ import { formatDuration, formatPhp } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 const WASH_STANDARDS = [
-  'pH-neutral snow foam',
-  '30-minute reserved bay slots',
-  'Counter QR check-in',
-  'Live wash countdown timer',
-  'Microfiber hand dry',
-  'Cash and QR Ph counter payment',
-  'Email and SMS pickup alerts',
-  'Open daily 7:00 AM to 7:00 PM',
+  'Snow Foam',
+  'QR Check-In',
+  'Live Wash Timer',
+  'Microfiber Dry',
+  'Cash & QR Ph',
+  'Pickup Alerts',
+  'Reserved Bays',
+  'Makati City',
 ];
 
 const HERO_PHRASES = [
@@ -361,17 +361,24 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Smooth Magic UI Marquee of real wash bay standards */}
-      <div className="border-b border-hairline bg-surface/80 py-3.5">
+      {/* Clean WashMe-style borderless bold display marquee with 4-point sparkle dividers */}
+      <div className="border-b border-hairline bg-deep py-4 sm:py-5">
         <div className="mx-auto max-w-[1440px]">
-          <Marquee durationSeconds={38}>
+          <Marquee durationSeconds={32}>
             {WASH_STANDARDS.map((item) => (
               <span
                 key={item}
-                className="inline-flex items-center gap-2.5 rounded-full border border-hairline bg-page px-3.5 py-1 text-[13px] font-medium text-ink-secondary whitespace-nowrap"
+                className="inline-flex items-center gap-8 font-display text-[19px] sm:text-[23px] font-semibold tracking-[-0.015em] text-ink whitespace-nowrap"
               >
-                <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
                 <span>{item}</span>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 16 16"
+                  fill="currentColor"
+                  className="size-3 shrink-0 text-accent"
+                >
+                  <path d="M8 0L9.8 6.2L16 8L9.8 9.8L8 16L6.2 9.8L0 8L6.2 6.2L8 0Z" />
+                </svg>
               </span>
             ))}
           </Marquee>

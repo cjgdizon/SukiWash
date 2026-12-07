@@ -21,10 +21,10 @@ export function Marquee({
 }: MarqueeProps) {
   return (
     <div
-      style={{ '--gap': '1.25rem' } as CSSProperties}
+      style={{ '--gap': '2rem' } as CSSProperties}
       className={cn(
         'group flex overflow-hidden [gap:var(--gap)]',
-        '[mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]',
+        '[mask-image:linear-gradient(to_right,transparent,black_9%,black_91%,transparent)]',
         className,
       )}
     >
