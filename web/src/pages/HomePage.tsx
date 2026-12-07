@@ -203,9 +203,8 @@ export function HomePage() {
 
             <BlurFade delay={0.1}>
               <p className="max-w-[46ch] text-[15.5px] sm:text-[17.5px] leading-[1.58] text-ink-secondary">
-                Thorough hand washes, interior vacuuming, and hand-applied carnauba wax in Brgy.
-                Sta. Cruz, Makati City. Reserve a bay ahead or pull in whenever your car needs a
-                proper clean.
+                Your neighborhood hand car wash in Makati. Save a bay ahead or pull straight in
+                whenever your car needs a wash.
               </p>
             </BlurFade>
 
