@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { BrandMark } from '@/components/suki/brand-mark';
 import { ChatbotWidget } from '@/components/suki/chatbot-widget';
+import { SocialIcons } from '@/components/suki/social-icons';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { requireSupabase } from '@/lib/api';
@@ -97,6 +98,12 @@ export function PublicShell({
             <NavLink to="/" end className={pillNavLinkClass}>
               Home
             </NavLink>
+            <a
+              href="/#about"
+              className="rounded-full px-4 py-1.5 text-[13.5px] font-medium text-ink-secondary hover:bg-raised/60 hover:text-ink transition-all duration-150 ease-[var(--ease-suki)]"
+            >
+              About us
+            </a>
             <NavLink to="/catalog" className={pillNavLinkClass}>
               Packages
             </NavLink>
@@ -208,6 +215,14 @@ export function PublicShell({
               <Home className="size-4 text-ink-muted stroke-[1.5]" />
               Home
             </NavLink>
+            <a
+              href="/#about"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 py-2.5 text-[15px] font-medium text-ink hover:bg-raised"
+            >
+              <User className="size-4 text-ink-muted stroke-[1.5]" />
+              About us
+            </a>
             <NavLink
               to="/catalog"
               onClick={() => setMobileMenuOpen(false)}
@@ -314,23 +329,36 @@ export function PublicShell({
           showMobileBottomNav && 'pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0',
         )}
       >
-        <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-5 py-7 text-[13.5px] text-ink-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <div className="flex items-center gap-3">
-            <BrandMark />
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-5 px-5 py-8 text-[13.5px] text-ink-muted sm:px-8">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1.5">
+              <BrandMark />
+              <p className="text-[13px] text-ink-secondary">
+                1191 Pablo Ocampo Sr. Extension, Brgy. Sta. Cruz, Makati City
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+              <Link to="/" className="py-1 hover:text-ink transition-colors duration-150">
+                Home
+              </Link>
+              <a href="/#about" className="py-1 hover:text-ink transition-colors duration-150">
+                About us
+              </a>
+              <Link to="/catalog" className="py-1 hover:text-ink transition-colors duration-150">
+                Packages
+              </Link>
+              <Link to="/bookings/new" className="py-1 hover:text-ink transition-colors duration-150">
+                Book a wash
+              </Link>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <Link to="/" className="py-1 hover:text-ink transition-colors duration-150">
-              Home
-            </Link>
-            <Link to="/catalog" className="py-1 hover:text-ink transition-colors duration-150">
-              Packages
-            </Link>
-            <Link to="/bookings/new" className="py-1 hover:text-ink transition-colors duration-150">
-              Book a wash
-            </Link>
-            <Link to="/login" className="py-1 hover:text-ink transition-colors duration-150">
-              Staff login
-            </Link>
+
+          <div className="flex flex-col gap-3 border-t border-hairline pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[12.5px] text-ink-muted">
+              Open daily 7:00 AM to 7:00 PM · Appointments and walk-ins
+            </p>
+            <SocialIcons />
           </div>
         </div>
       </footer>

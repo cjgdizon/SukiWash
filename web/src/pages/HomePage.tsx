@@ -2,17 +2,20 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
+  ArrowUpRight,
   CalendarClock,
   Car,
   Check,
   ChevronDown,
   Clock,
   Droplets,
+  MapPin,
   QrCode,
   Timer,
   Wallet,
 } from 'lucide-react';
 import { PublicShell } from '@/components/suki/public-shell';
+import { SocialIcons } from '@/components/suki/social-icons';
 import { AnimatedGridPattern } from '@/components/ui/animated-grid-pattern';
 import { BentoCard, BentoGrid } from '@/components/ui/bento-grid';
 import { BlurFade } from '@/components/ui/blur-fade';
@@ -357,6 +360,56 @@ export function HomePage() {
           </Marquee>
         </div>
       </div>
+
+      {/* Dribbble-inspired Trust Quote Band */}
+      <section className="border-b border-hairline bg-surface/55">
+        <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-8 sm:py-14">
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+            <h2 className="font-display text-[30px] sm:text-[42px] lg:text-[46px] font-semibold leading-[1.06] tracking-[-0.03em] text-ink">
+              Trusted by Everyday
+              <span className="block">
+                Makati{' '}
+                <span className="italic font-medium text-accent">Car Owners</span>
+              </span>
+            </h2>
+
+            <div className="flex flex-col items-start gap-3.5 max-w-[390px]">
+              <div className="flex items-center">
+                <div className="flex -space-x-2.5">
+                  {[
+                    { initials: 'MS', bg: 'bg-raised text-ink' },
+                    { initials: 'JR', bg: 'bg-border-strong text-ink' },
+                    { initials: 'KD', bg: 'bg-accent/20 text-ink' },
+                  ].map((driver) => (
+                    <span
+                      key={driver.initials}
+                      aria-hidden="true"
+                      className={cn(
+                        'inline-flex size-11 items-center justify-center rounded-full border-2 border-surface font-display text-[13px] font-semibold shadow-[var(--shadow-sm)]',
+                        driver.bg,
+                      )}
+                    >
+                      {driver.initials}
+                    </span>
+                  ))}
+                  <Link
+                    to="/bookings/new"
+                    aria-label="Book a wash"
+                    className="inline-flex size-11 items-center justify-center rounded-full border-2 border-surface bg-accent text-accent-foreground shadow-[var(--shadow-sm)] hover:bg-accent-hover transition-colors duration-150"
+                  >
+                    <ArrowUpRight className="size-5 stroke-[2]" />
+                  </Link>
+                </div>
+              </div>
+
+              <p className="text-[14.5px] sm:text-[15px] leading-[1.55] text-ink-secondary">
+                Consistent hand washes, clear wait times, and spotless bays. Join drivers across
+                Makati who trust SukiWash for a spotless shine every time.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* Magic UI BentoGrid — Why SukiWash */}
       <section className="mx-auto max-w-[1440px] px-4 pt-11 pb-4 sm:px-8 sm:pt-20 sm:pb-6 space-y-6 sm:space-y-8">
@@ -705,6 +758,68 @@ export function HomePage() {
                   </div>
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* About Us & Branch Location */}
+      <section id="about" className="scroll-mt-20 border-t border-hairline bg-page">
+        <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-8 sm:py-16">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-stretch">
+            <div className="lg:col-span-7 rounded-[24px] border border-hairline bg-surface p-6 sm:p-8 shadow-[var(--shadow-sm)] flex flex-col justify-between gap-5">
+              <div className="space-y-3">
+                <h2 className="font-display text-[26px] sm:text-[34px] font-semibold leading-[1.12] tracking-[-0.025em] text-ink">
+                  About SukiWash
+                </h2>
+                <p className="text-[15px] sm:text-[15.5px] leading-[1.6] text-ink-secondary max-w-[58ch]">
+                  SukiWash is a neighborhood car wash in Brgy. Sta. Cruz, Makati City built around
+                  careful hand washes, pH-neutral snow foam, and honest bay timing. Whether you book
+                  a 30-minute slot ahead of your errand or pull in as a walk-in, you can follow
+                  every step from counter check-in to pickup right from your phone.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-3 border-t border-hairline text-[13.5px] text-ink-secondary">
+                <span className="font-medium text-ink">Hand wash and microfiber dry</span>
+                <span>Live countdown timer</span>
+                <span>Cash and QR Ph at counter</span>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 rounded-[24px] border border-border-strong bg-raised/40 p-6 sm:p-8 shadow-[var(--shadow-sm)] flex flex-col justify-between gap-6">
+              <div className="space-y-4">
+                <h3 className="font-display text-[20px] font-semibold text-ink">Visit our shop</h3>
+
+                <div className="flex items-start gap-3">
+                  <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-surface border border-hairline text-accent">
+                    <MapPin className="size-4 stroke-[1.75]" />
+                  </span>
+                  <div className="space-y-1">
+                    <p className="text-[13px] font-medium text-ink-muted">Address</p>
+                    <p className="text-[15px] font-medium leading-snug text-ink">
+                      1191 Pablo Ocampo Sr. Extension, Brgy. Sta. Cruz, Makati City
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-surface border border-hairline text-accent">
+                    <Clock className="size-4 stroke-[1.75]" />
+                  </span>
+                  <div className="space-y-1">
+                    <p className="text-[13px] font-medium text-ink-muted">Hours</p>
+                    <p className="font-mono text-[14px] font-medium text-ink tabular-nums">
+                      Daily {hoursSummary}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 border-t border-hairline pt-4">
+                <span className="text-[13px] font-medium text-ink-secondary">Follow SukiWash</span>
+                <SocialIcons />
+              </div>
             </div>
           </div>
         </div>
