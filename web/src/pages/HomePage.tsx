@@ -69,6 +69,29 @@ const HOW_IT_WORKS = [
   },
 ];
 
+const PACKAGE_FALLBACK_IMAGES = [
+  {
+    src: '/images/pkg-basic-wash.jpg',
+    alt: 'Snow foam and high-pressure rinse during Basic Exterior Wash',
+  },
+  {
+    src: '/images/pkg-full-vacuum.jpg',
+    alt: 'Interior vacuuming and dashboard wipe-down during Full Wash and Vacuum',
+  },
+  {
+    src: '/images/pkg-premium-wax.jpg',
+    alt: 'Hand-applied carnauba wax and buffing during Premium Wax and Polish',
+  },
+] as const;
+
+function getPackageImage(serviceName: string, index: number) {
+  const lower = serviceName.toLowerCase();
+  if (/wax|polish|ceramic|detail/.test(lower)) return PACKAGE_FALLBACK_IMAGES[2];
+  if (/full|vacuum|interior/.test(lower)) return PACKAGE_FALLBACK_IMAGES[1];
+  if (/basic|exterior|express/.test(lower)) return PACKAGE_FALLBACK_IMAGES[0];
+  return PACKAGE_FALLBACK_IMAGES[index % PACKAGE_FALLBACK_IMAGES.length];
+}
+
 export function HomePage() {
   const navigate = useNavigate();
   const { data: catalog, isLoading } = useCatalog();
@@ -484,13 +507,17 @@ export function HomePage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-            {packages.map(({ service, rate }) => {
+            {packages.map(({ service, rate }, idx) => {
               const items = splitInclusions(service.inclusions);
               const isFeatured = service.service_id === featuredPackageId && packages.length >= 2;
+              const photo = getPackageImage(service.name, idx);
               return (
                 <MagicCard
                   key={service.service_id}
-                  className={cn(isFeatured && 'border-accent/45 shadow-[var(--shadow-ticket)]')}
+                  className={cn(
+                    'group',
+                    isFeatured && 'border-accent/45 shadow-[var(--shadow-ticket)]',
+                  )}
                 >
                   {isFeatured && (
                     <BorderBeam
@@ -502,48 +529,68 @@ export function HomePage() {
                       colorTo="var(--accent)"
                     />
                   )}
-                  <article className="flex h-full flex-col justify-between p-6">
-                    <div className="space-y-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="space-y-1">
-                          <h3 className="font-display text-[21px] font-semibold text-ink leading-snug">
-                            {service.name}
-                          </h3>
-                          {isFeatured && (
-                            <span className="inline-flex rounded-full bg-raised px-2.5 py-0.5 text-[11.5px] font-medium text-accent">
-                              Popular choice
-                            </span>
-                          )}
-                        </div>
-                        <span className="inline-flex items-center gap-1 rounded-full border border-hairline bg-page px-2.5 py-1 text-[12px] font-mono text-ink-muted tabular-nums shrink-0">
-                          <Clock className="size-3.5 stroke-[1.5]" />
+                  <article className="flex h-full flex-col justify-between">
+                    <div>
+                      {/* Cohesive 16:10 service photo header */}
+                      <div className="relative aspect-[16/10] w-full overflow-hidden bg-deep">
+                        <img
+                          src={photo.src}
+                          alt={photo.alt}
+                          loading="lazy"
+                          width={800}
+                          height={500}
+                          className="h-full w-full object-cover object-center transition-transform duration-500 ease-[var(--ease-suki)] group-hover:scale-[1.04]"
+                        />
+                        {/* Subtle cool slate-blue glaze + bottom blend into card surface */}
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-surface via-surface/20 to-deep/20"
+                        />
+
+                        {isFeatured && (
+                          <span className="absolute left-3.5 top-3.5 inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-deep/85 backdrop-blur-md px-3 py-1 text-[11.5px] font-medium text-accent-light">
+                            <span className="size-1.5 rounded-full bg-accent" />
+                            Popular choice
+                          </span>
+                        )}
+
+                        <span className="absolute right-3.5 top-3.5 inline-flex items-center gap-1 rounded-full border border-white/12 bg-deep/80 backdrop-blur-md px-2.5 py-1 text-[12px] font-mono text-ink tabular-nums">
+                          <Clock className="size-3.5 stroke-[1.6] text-accent-light" />
                           {formatDuration(rate.duration_minutes)}
                         </span>
                       </div>
 
-                      <p className="font-mono text-[32px] font-semibold leading-none text-ink tabular-nums">
-                        {formatPhp(rate.price)}
-                      </p>
+                      <div className="p-6 pb-0 space-y-4">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <h3 className="font-display text-[21px] font-semibold text-ink leading-snug">
+                            {service.name}
+                          </h3>
+                        </div>
 
-                      <ul className="space-y-2 pt-3 border-t border-hairline text-[14px] text-ink-secondary">
-                        {items.map((inc) => (
-                          <li key={inc} className="flex items-start gap-2.5">
-                            <span className="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-raised text-accent">
-                              <Check className="size-3 stroke-[2.2]" />
-                            </span>
-                            <span>{inc}</span>
-                          </li>
-                        ))}
-                      </ul>
+                        <p className="font-mono text-[30px] sm:text-[32px] font-semibold leading-none text-ink tabular-nums">
+                          {formatPhp(rate.price)}
+                        </p>
+
+                        <ul className="space-y-2 pt-3 border-t border-hairline text-[14px] text-ink-secondary">
+                          {items.map((inc) => (
+                            <li key={inc} className="flex items-start gap-2.5">
+                              <span className="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-raised text-accent">
+                                <Check className="size-3 stroke-[2.2]" />
+                              </span>
+                              <span>{inc}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     </div>
 
-                    <div className="pt-6">
+                    <div className="p-6 pt-6">
                       <Link
                         to={`/bookings/new?service=${service.service_id}&vehicleType=${currentTypeId}`}
                         className="block"
                       >
                         {isFeatured ? (
-                          <ShimmerButton className="w-full">
+                          <ShimmerButton className="h-12 sm:h-11 w-full">
                             Book this package
                             <ArrowRight />
                           </ShimmerButton>
