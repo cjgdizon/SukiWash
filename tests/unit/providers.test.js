@@ -10,12 +10,12 @@ import {
 import { resolveRateLimitKey, timingSafeEqual } from '../../supabase/functions/_shared/request.ts';
 
 describe('External notification and LLM provider helpers', () => {
-  it('enables selective SMS only for confirmed, rescheduled, cancelled, and ready_for_pickup', () => {
-    expect(shouldSendSmsForEvent('confirmed')).toBe(true);
+  it('enables selective SMS only for rescheduled, cancelled, and ready_for_pickup', () => {
     expect(shouldSendSmsForEvent('rescheduled')).toBe(true);
     expect(shouldSendSmsForEvent('cancelled')).toBe(true);
     expect(shouldSendSmsForEvent('ready_for_pickup')).toBe(true);
 
+    expect(shouldSendSmsForEvent('confirmed')).toBe(false);
     expect(shouldSendSmsForEvent('reminder')).toBe(false);
     expect(shouldSendSmsForEvent('payment_recorded')).toBe(false);
     expect(shouldSendSmsForEvent('no_show')).toBe(false);
