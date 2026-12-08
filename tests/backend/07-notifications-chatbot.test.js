@@ -27,12 +27,12 @@ describe('TC-017 & TC-019: Notification Outage Fallback, Scheduled Reminders, an
     });
     expect(bookErr).toBeNull();
 
-    // 1. Trigger notify-dispatch for booking confirmation (email + SMS)
+    // 1. Trigger notify-dispatch for booking confirmation (email-only; selective SMS excludes confirmed)
     const disp1 = await postEdgeFunction('notify-dispatch', { event_id: booked.event_id }, { 'x-cron-secret': CRON_SECRET });
     expect(disp1.status).toBe(200);
     const disp1Json = await disp1.json();
     expect(disp1Json.results.some((r) => r.channel === 'email')).toBe(true);
-    expect(disp1Json.results.some((r) => r.channel === 'sms')).toBe(true);
+    expect(disp1Json.results.some((r) => r.channel === 'sms')).toBe(false);
 
     // 2. Reschedule booking -> triggers BOTH email AND selective SMS delivery log rows
     const { data: resched, error: reschedErr } = await custA.rpc('reschedule_booking', {

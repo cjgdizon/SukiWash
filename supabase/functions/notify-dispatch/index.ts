@@ -270,6 +270,12 @@ Deno.serve(async (req) => {
           tasks.push(
             deliverChannel(admin, 'email', notice, isRetry, async () => {
               if (!customer?.email) throw new Error('Missing customer email address.');
+              if (/\.(test|invalid|example|localhost)$/i.test(customer.email.trim())) {
+                throw new Error('Skipped email delivery to reserved test domain.');
+              }
+              if (/@[^@\s]+\.(test|invalid|example|localhost)$/i.test(customer.email.trim())) {
+                throw new Error('Skipped email delivery for reserved test domain.');
+              }
 
               const payload = buildResendEmailPayload({
                 from: gmailTransport ? `SukiWash <${gmailUser}>` : resendFrom,

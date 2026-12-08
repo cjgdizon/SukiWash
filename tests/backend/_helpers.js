@@ -22,13 +22,19 @@ export function createAnonClient() {
   });
 }
 
+const sessionCache = new Map();
+
 export async function signInAs(email, password) {
+  const key = `${email}:${password}`;
+  if (sessionCache.has(key)) return sessionCache.get(key);
   const client = createAnonClient();
   const { data, error } = await client.auth.signInWithPassword({ email, password });
   if (error || !data.session) {
     throw new Error(`Sign-in failed for ${email}: ${error?.message}`);
   }
-  return { client, user: data.user, session: data.session };
+  const result = { client, user: data.user, session: data.session };
+  sessionCache.set(key, result);
+  return result;
 }
 
 export const CREDS = {
@@ -40,14 +46,39 @@ export const CREDS = {
   customerB: ['customer.b@sukiwash.test', 'SukiCustB!2026'],
 };
 
-// Pick a clean future date offset per test run (in Asia/Manila +08:00) and clear stale future test allocations
-// so repeated runs never collide on the same bay/date window (fileParallelism is false in vitest.config.js).
+// Pick a clean future date offset per test run (in Asia/Manila +08:00) and clear stale future test allocations/bookings
+// so repeated runs never collide on the same bay/date window or hit the 3-active-booking limit.
 const TEST_ALLOCATION_CUTOFF_ISO = new Date(Date.now() + 15 * 86_400_000).toISOString();
-await admin
-  .from('bay_allocations')
-  .update({ is_active: false })
-  .eq('is_active', true)
-  .gte('starts_at', TEST_ALLOCATION_CUTOFF_ISO);
+
+export async function clearStaleTestBookings() {
+  const { data: testCustomers } = await admin
+    .from('customers')
+    .select('customer_id')
+    .in('email', [CREDS.customerA[0], CREDS.customerB[0]]);
+  const testCustomerIds = (testCustomers ?? []).map((c) => c.customer_id);
+
+  if (testCustomerIds.length) {
+    const { data: staleBookings } = await admin
+      .from('bookings')
+      .select('booking_id')
+      .in('customer_id', testCustomerIds)
+      .eq('status', 'confirmed')
+      .neq('booking_code', 'SW-DEMO-002');
+    const staleIds = (staleBookings ?? []).map((b) => b.booking_id);
+    if (staleIds.length) {
+      await admin.from('bay_allocations').update({ is_active: false }).in('booking_id', staleIds);
+      await admin.from('bookings').update({ status: 'cancelled' }).in('booking_id', staleIds);
+    }
+  }
+
+  await admin
+    .from('bay_allocations')
+    .update({ is_active: false })
+    .eq('is_active', true)
+    .gte('starts_at', TEST_ALLOCATION_CUTOFF_ISO);
+}
+
+await clearStaleTestBookings();
 
 let dayCursor = 20 + Math.floor(Math.random() * 120);
 
@@ -69,6 +100,7 @@ export function manilaIso(dateStr, hhmm) {
 }
 
 export async function getCatalogContext() {
+  await clearStaleTestBookings();
   const [{ data: vehicleTypes }, { data: services }, { data: bays }, { data: methods }, { data: stockItems }] =
     await Promise.all([
       admin.from('vehicle_types').select('*').eq('is_active', true),

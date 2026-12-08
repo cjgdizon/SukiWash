@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
-import { admin, allocateTestDate, CREDS, getCatalogContext, manilaIso, signInAs } from './_helpers.js';
+import { admin, allocateTestDate, clearStaleTestBookings, CREDS, getCatalogContext, manilaIso, signInAs } from './_helpers.js';
 
 describe('TC-006, TC-007, TC-008, TC-009: Booking Preview, Concurrency, Reschedule, Cancel, No-Show', () => {
+  beforeEach(async () => {
+    await clearStaleTestBookings();
+  });
   it('TC-006: computes 55 min preview, creates confirmed booking with opaque UUID qr_token, booking_code, and confirmation inbox notice', async () => {
     const { client: custA } = await signInAs(...CREDS.customerA);
     const { vtByName, svcByName } = await getCatalogContext();
@@ -73,7 +76,7 @@ describe('TC-006, TC-007, TC-008, TC-009: Booking Preview, Concurrency, Reschedu
   it('TC-007: blocks concurrent overlapping bookings on the last open bay', async () => {
     const { client: custA } = await signInAs(...CREDS.customerA);
     const { client: custB } = await signInAs(...CREDS.customerB);
-    const { svcByName } = await getCatalogContext();
+    const { svcByName, bays } = await getCatalogContext();
 
     const fullWashId = svcByName.get('Full Wash & Vacuum').service_id;
     const { data: vios } = await custA.from('vehicles').select('vehicle_id').eq('plate_number', 'NBC 4821').single();
@@ -124,7 +127,7 @@ describe('TC-006, TC-007, TC-008, TC-009: Booking Preview, Concurrency, Reschedu
   it('TC-008 & TC-009: atomic reschedule before cutoff, customer cutoff enforcement, cashier override, and no-show after grace', async () => {
     const { client: custA } = await signInAs(...CREDS.customerA);
     const { client: cashier } = await signInAs(...CREDS.cashier);
-    const { svcByName } = await getCatalogContext();
+    const { svcByName, bays } = await getCatalogContext();
 
     const fullWashId = svcByName.get('Full Wash & Vacuum').service_id;
     const { data: vios } = await custA.from('vehicles').select('vehicle_id').eq('plate_number', 'NBC 4821').single();
@@ -159,12 +162,14 @@ describe('TC-006, TC-007, TC-008, TC-009: Booking Preview, Concurrency, Reschedu
     expect(twoPmSlot.open_bay_count).toBe(3);
 
     // TC-009: Shift booking allocation to 30 minutes from now (inside 120m cutoff)
+    const testBayId = bays[bays.length - 1].bay_id;
     const nearStart = new Date(Date.now() + 30 * 60_000);
     const nearEnd = new Date(nearStart.getTime() + 55 * 60_000);
-    await admin
+    const { error: nearShiftErr } = await admin
       .from('bay_allocations')
-      .update({ starts_at: nearStart.toISOString(), ends_at: nearEnd.toISOString() })
+      .update({ bay_id: testBayId, starts_at: nearStart.toISOString(), ends_at: nearEnd.toISOString() })
       .eq('booking_id', b1.booking.booking_id);
+    expect(nearShiftErr).toBeNull();
 
     const { error: custCancelErr } = await custA.rpc('cancel_booking', {
       p_booking_id: b1.booking.booking_id,
@@ -187,10 +192,11 @@ describe('TC-006, TC-007, TC-008, TC-009: Booking Preview, Concurrency, Reschedu
     // Shift to 25 minutes ago (past 15m late_grace_minutes) and test mark_booking_no_show
     const pastStart = new Date(Date.now() - 25 * 60_000);
     const pastEnd = new Date(pastStart.getTime() + 55 * 60_000);
-    await admin
+    const { error: pastShiftErr } = await admin
       .from('bay_allocations')
-      .update({ starts_at: pastStart.toISOString(), ends_at: pastEnd.toISOString() })
+      .update({ bay_id: testBayId, starts_at: pastStart.toISOString(), ends_at: pastEnd.toISOString() })
       .eq('booking_id', b1.booking.booking_id);
+    expect(pastShiftErr).toBeNull();
 
     const { data: noShow, error: noShowErr } = await cashier.rpc('mark_booking_no_show', {
       p_booking_id: b1.booking.booking_id,
