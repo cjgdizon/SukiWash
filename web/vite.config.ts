@@ -42,36 +42,8 @@ function resolvePublicSupabaseEnv(mode: string) {
   return { url, anonKey };
 }
 
-function resolveBraveBinary(): string | null {
-  const candidates =
-    process.platform === 'win32'
-      ? [
-          process.env.ProgramFiles &&
-            path.join(process.env.ProgramFiles, 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe'),
-          process.env['ProgramFiles(x86)'] &&
-            path.join(process.env['ProgramFiles(x86)'], 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe'),
-          process.env.LocalAppData &&
-            path.join(process.env.LocalAppData, 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe'),
-        ]
-      : process.platform === 'darwin'
-        ? ['/Applications/Brave Browser.app/Contents/MacOS/Brave Browser']
-        : ['/usr/bin/brave-browser', '/usr/bin/brave'];
-
-  for (const candidate of candidates) {
-    if (candidate && fs.existsSync(candidate)) return candidate;
-  }
-  return null;
-}
-
-export default defineConfig(({ command, mode }) => {
+export default defineConfig(({ mode }) => {
   const pub = resolvePublicSupabaseEnv(mode);
-
-  if (command === 'serve' && !process.env.BROWSER) {
-    const brave = resolveBraveBinary();
-    if (brave) {
-      process.env.BROWSER = brave;
-    }
-  }
 
   return {
     plugins: [react(), tailwindcss()],
