@@ -68,10 +68,19 @@ describe('TC-017 & TC-019: Notification Outage Fallback, Scheduled Reminders, an
     // 3. Test process_due_reminders() idempotency on versioned booking
     const nearStart = new Date(Date.now() + 45 * 60_000);
     const nearEnd = new Date(nearStart.getTime() + 40 * 60_000);
-    await admin
-      .from('bay_allocations')
-      .update({ starts_at: nearStart.toISOString(), ends_at: nearEnd.toISOString() })
-      .eq('booking_id', booked.booking.booking_id);
+    const { data: activeBays } = await admin.from('bays').select('bay_id').eq('is_active', true);
+    let moved = false;
+    for (const bay of activeBays ?? []) {
+      const { error: moveErr } = await admin
+        .from('bay_allocations')
+        .update({ bay_id: bay.bay_id, starts_at: nearStart.toISOString(), ends_at: nearEnd.toISOString() })
+        .eq('booking_id', booked.booking.booking_id);
+      if (!moveErr) {
+        moved = true;
+        break;
+      }
+    }
+    expect(moved).toBe(true);
 
     const rem1 = await admin.rpc('process_due_reminders');
     expect(rem1.error).toBeNull();
