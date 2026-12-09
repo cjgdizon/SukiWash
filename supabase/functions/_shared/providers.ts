@@ -14,6 +14,13 @@ export function shouldSendSmsForEvent(eventType: string): boolean {
   return SMS_ELIGIBLE_EVENT_TYPES.has(eventType);
 }
 
+// customers.email is user-editable, so notifications go only to the confirmed sign-in address.
+export function verifiedEmail(
+  user: { email?: string | null; email_confirmed_at?: string | null } | null | undefined,
+): string | null {
+  return (user?.email_confirmed_at && user.email?.trim()) || null;
+}
+
 export function normalizePhPhoneNumber(rawPhone: string | null | undefined): string | null {
   if (!rawPhone) return null;
   const cleaned = rawPhone.replace(/[\s\-()]/g, '').trim();
