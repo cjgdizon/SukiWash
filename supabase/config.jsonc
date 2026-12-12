@@ -244,11 +244,11 @@
     },
 
     // Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
-    // "captcha": {
-    //   "enabled": true,
-    //   "provider": "hcaptcha",
-    //   "secret": ""
-    // },
+    "captcha": {
+      "enabled": true,
+      "provider": "turnstile",
+      "secret": "env(TURNSTILE_SECRET_KEY)"
+    },
 
     "email": {
       // Allow/disallow the email provider. When false, users can't sign up or sign in with email.

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { PublicShell } from '@/components/suki/public-shell';
+import { isTurnstileConfigured, TurnstileWidget } from '@/components/suki/turnstile-widget';
 import { AnimatedGridPattern } from '@/components/ui/animated-grid-pattern';
 import { BlurFade } from '@/components/ui/blur-fade';
 import { BorderBeam } from '@/components/ui/border-beam';
@@ -22,6 +23,8 @@ export function SignupPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -35,13 +38,24 @@ export function SignupPage() {
       setError('Password must be at least 8 characters and include both letters and numbers.');
       return;
     }
+    if (isTurnstileConfigured && !captchaToken) {
+      setError('Please complete the security check before continuing.');
+      return;
+    }
 
     setSubmitting(true);
     try {
-      await signUpCustomer({ email, password, fullName, phone: cleanedPhone });
+      await signUpCustomer({
+        email,
+        password,
+        fullName,
+        phone: cleanedPhone,
+        captchaToken: captchaToken ?? undefined,
+      });
       navigate('/vehicles?onboarding=1', { replace: true });
     } catch (err) {
       setError(formatRpcError(err, 'Could not create your account. Please check your details.'));
+      setCaptchaResetKey((k) => k + 1);
     } finally {
       setSubmitting(false);
     }
@@ -139,6 +153,8 @@ export function SignupPage() {
                 placeholder="At least 8 characters"
               />
             </div>
+
+            <TurnstileWidget onTokenChange={setCaptchaToken} resetKey={captchaResetKey} />
 
             <ShimmerButton type="submit" className="h-12 sm:h-11 w-full" disabled={submitting}>
               {submitting ? (
