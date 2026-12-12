@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { ProtectedRoute } from '@/components/suki/protected-route';
+import { VisitorTracker } from '@/components/suki/visitor-tracker';
 import { ToastProvider } from '@/components/ui/toast';
 import { AuthProvider } from '@/lib/auth';
 import { CatalogPage } from '@/pages/CatalogPage';
@@ -69,6 +70,7 @@ export function App() {
       <AuthProvider>
         <ToastProvider>
           <BrowserRouter>
+            <VisitorTracker />
             <Suspense fallback={<RouteFallback />}>
               <Routes>
                 {/* Public */}
