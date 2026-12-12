@@ -88,7 +88,23 @@ describe('TC-001, TC-002, TC-003: Auth, RBAC, RLS & staff-admin', () => {
       expect(res.status).toBe(403);
     }
 
-    const tempEmail = `temp.staff.${Date.now()}@sukiwash.test`;
+    for (const badEmail of ['fake@mailinator.com', 'bad@sukiwash.test']) {
+      const rejectRes = await postEdgeFunction(
+        'staff-admin',
+        {
+          action: 'create_staff',
+          email: badEmail,
+          password: 'StaffUser2026',
+          display_name: 'Fake Email Staff',
+          role: 'cashier',
+          reason: 'Automated test fake email rejection',
+        },
+        { Authorization: `Bearer ${ownerSession.access_token}` },
+      );
+      expect(rejectRes.status).toBe(400);
+    }
+
+    const tempEmail = `temp.staff.${Date.now()}@gmail.com`;
     const createRes = await postEdgeFunction(
       'staff-admin',
       {

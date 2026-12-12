@@ -39,7 +39,9 @@ describe('TC-010, TC-011, TC-012: QR Check-In, Walk-In Gap Guard, and Assignment
 
     // Register a walk-in customer without an online account
     const walkinCustRes = await cashier.rpc('register_walkin_customer', {
-      p_full_name: 'Walk-In Driver',
+      p_full_name: 'Dela Cruz, Juan',
+      p_surname: 'Dela Cruz',
+      p_first_name: 'Juan',
       p_phone: '09170000001',
     });
     expect(walkinCustRes.error).toBeNull();
