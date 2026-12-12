@@ -6,10 +6,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PasswordInput } from '@/components/ui/password-input';
 import { useToast } from '@/components/ui/toast';
-import { callStaffAdmin, requireSupabase } from '@/lib/api';
+import { callStaffAdmin, requireSupabase, validateEmailDeliverable } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { formatRpcError } from '@/lib/errors';
 import type { AccountRow, UserRole } from '@/lib/types';
+import { validateRealEmail } from '@/lib/validation';
 import { OwnerLayout } from '@/pages/owner/OwnerLayout';
 
 export function OwnerStaffPage() {
@@ -41,11 +42,23 @@ export function OwnerStaffPage() {
 
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
+    const emailSyntax = validateRealEmail(email);
+    if (!emailSyntax.ok) {
+      pushToast({ title: 'Invalid staff email', description: emailSyntax.error, tone: 'negative' });
+      return;
+    }
+
     setSubmitting(true);
     try {
+      const emailDeliverable = await validateEmailDeliverable(emailSyntax.normalized);
+      if (!emailDeliverable.valid) {
+        pushToast({ title: 'Invalid staff email', description: emailDeliverable.error, tone: 'negative' });
+        return;
+      }
+
       await callStaffAdmin({
         action: 'create_staff',
-        email,
+        email: emailDeliverable.normalized,
         password,
         display_name: displayName,
         role,

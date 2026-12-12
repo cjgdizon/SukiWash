@@ -34,9 +34,11 @@ import {
   dispatchNotificationEvent,
   getManilaDateString,
   requireSupabase,
+  validateEmailDeliverable,
 } from '@/lib/api';
 import { formatRpcError } from '@/lib/errors';
 import { formatDuration, formatManilaShortDate, formatManilaTime, formatPhp } from '@/lib/format';
+import { formatFullName, validateNamePart, validateRealEmail } from '@/lib/validation';
 import type {
   AccountRow,
   AssignmentRow,
@@ -103,8 +105,10 @@ export function CashierBoardPage() {
   const [busyAction, setBusyAction] = useState<string | null>(null);
 
   // Walk-in form state
-  const [walkinName, setWalkinName] = useState('');
+  const [walkinSurname, setWalkinSurname] = useState('');
+  const [walkinFirstName, setWalkinFirstName] = useState('');
   const [walkinPhone, setWalkinPhone] = useState('');
+  const [walkinEmail, setWalkinEmail] = useState('');
   const [walkinPlate, setWalkinPlate] = useState('');
   const [walkinModel, setWalkinModel] = useState('');
   const [walkinTypeId, setWalkinTypeId] = useState('');
@@ -692,7 +696,8 @@ export function CashierBoardPage() {
 
   const handleCreateWalkin = async () => {
     if (
-      !walkinName.trim() ||
+      !walkinSurname.trim() ||
+      !walkinFirstName.trim() ||
       !walkinPlate.trim() ||
       !walkinModel.trim() ||
       !chosenWalkinTypeId ||
@@ -701,12 +706,46 @@ export function CashierBoardPage() {
     ) {
       return;
     }
+
+    const surnameErr = validateNamePart(walkinSurname, 'Surname');
+    if (surnameErr) {
+      pushToast({ title: 'Invalid surname', description: surnameErr, tone: 'negative' });
+      return;
+    }
+    const firstNameErr = validateNamePart(walkinFirstName, 'First name');
+    if (firstNameErr) {
+      pushToast({ title: 'Invalid first name', description: firstNameErr, tone: 'negative' });
+      return;
+    }
+
+    let normalizedEmail: string | null = null;
+    if (walkinEmail.trim()) {
+      const emailCheck = validateRealEmail(walkinEmail);
+      if (!emailCheck.ok) {
+        pushToast({ title: 'Invalid email', description: emailCheck.error, tone: 'negative' });
+        return;
+      }
+      normalizedEmail = emailCheck.normalized;
+    }
+
     setBusyAction('walkin');
     try {
+      if (normalizedEmail) {
+        const emailDeliverable = await validateEmailDeliverable(normalizedEmail);
+        if (!emailDeliverable.valid) {
+          pushToast({ title: 'Invalid email', description: emailDeliverable.error, tone: 'negative' });
+          return;
+        }
+        normalizedEmail = emailDeliverable.normalized;
+      }
+
       const client = requireSupabase();
       const { data: custRes, error: custErr } = await client.rpc('register_walkin_customer', {
-        p_full_name: walkinName.trim(),
+        p_full_name: formatFullName(walkinSurname, walkinFirstName),
         p_phone: walkinPhone.trim() || null,
+        p_email: normalizedEmail,
+        p_surname: walkinSurname.trim(),
+        p_first_name: walkinFirstName.trim(),
       });
       if (custErr) throw custErr;
       const customerId = custRes.customer.customer_id as string;
@@ -731,8 +770,10 @@ export function CashierBoardPage() {
       if (jobErr) throw jobErr;
 
       setWalkinOpen(false);
-      setWalkinName('');
+      setWalkinSurname('');
+      setWalkinFirstName('');
       setWalkinPhone('');
+      setWalkinEmail('');
       setWalkinPlate('');
       setWalkinModel('');
       setWalkinServiceIds([]);
@@ -1800,12 +1841,25 @@ export function CashierBoardPage() {
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label htmlFor="wi-name">Customer name</Label>
+              <Label htmlFor="wi-surname">Surname</Label>
               <Input
-                id="wi-name"
-                value={walkinName}
-                onChange={(e) => setWalkinName(e.target.value)}
-                placeholder="Juan Dela Cruz"
+                id="wi-surname"
+                required
+                maxLength={60}
+                value={walkinSurname}
+                onChange={(e) => setWalkinSurname(e.target.value)}
+                placeholder="Dela Cruz"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="wi-firstname">First name</Label>
+              <Input
+                id="wi-firstname"
+                required
+                maxLength={60}
+                value={walkinFirstName}
+                onChange={(e) => setWalkinFirstName(e.target.value)}
+                placeholder="Juan"
               />
             </div>
             <div className="space-y-1">
@@ -1816,6 +1870,16 @@ export function CashierBoardPage() {
                 onChange={(e) => setWalkinPhone(e.target.value)}
                 placeholder="0917 555 0199"
                 className="font-mono"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="wi-email">Email (optional)</Label>
+              <Input
+                id="wi-email"
+                type="email"
+                value={walkinEmail}
+                onChange={(e) => setWalkinEmail(e.target.value)}
+                placeholder="juan.delacruz@gmail.com"
               />
             </div>
             <div className="space-y-1">
@@ -1934,7 +1998,8 @@ export function CashierBoardPage() {
               variant="primary"
               disabled={
                 busyAction === 'walkin' ||
-                !walkinName.trim() ||
+                !walkinSurname.trim() ||
+                !walkinFirstName.trim() ||
                 !walkinPlate.trim() ||
                 !walkinModel.trim() ||
                 walkinServiceIds.length === 0 ||
