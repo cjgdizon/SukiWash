@@ -10,14 +10,17 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PasswordInput } from '@/components/ui/password-input';
 import { ShimmerButton } from '@/components/ui/shimmer-button';
+import { validateEmailDeliverable } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { formatRpcError } from '@/lib/errors';
+import { formatFullName, validateNamePart, validateRealEmail } from '@/lib/validation';
 
 export function SignupPage() {
   const { signUpCustomer } = useAuth();
   const navigate = useNavigate();
 
-  const [fullName, setFullName] = useState('');
+  const [surname, setSurname] = useState('');
+  const [firstName, setFirstName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -29,11 +32,30 @@ export function SignupPage() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    const surnameErr = validateNamePart(surname, 'Surname');
+    if (surnameErr) {
+      setError(surnameErr);
+      return;
+    }
+    const firstNameErr = validateNamePart(firstName, 'First name');
+    if (firstNameErr) {
+      setError(firstNameErr);
+      return;
+    }
+
     const cleanedPhone = phone.replace(/[\s\-()]/g, '');
     if (!/^(09\d{9}|\+?639\d{9})$/.test(cleanedPhone)) {
       setError('Enter a valid Philippine mobile number (for example 0917 555 0142) for SMS updates.');
       return;
     }
+
+    const emailSyntax = validateRealEmail(email);
+    if (!emailSyntax.ok) {
+      setError(emailSyntax.error);
+      return;
+    }
+
     if (password.length < 8 || !/[a-zA-Z]/.test(password) || !/\d/.test(password)) {
       setError('Password must be at least 8 characters and include both letters and numbers.');
       return;
@@ -45,10 +67,17 @@ export function SignupPage() {
 
     setSubmitting(true);
     try {
+      const emailDeliverable = await validateEmailDeliverable(emailSyntax.normalized);
+      if (!emailDeliverable.valid) {
+        setError(emailDeliverable.error);
+        return;
+      }
+
       await signUpCustomer({
-        email,
+        email: emailDeliverable.normalized,
         password,
-        fullName,
+        surname: surname.trim(),
+        firstName: firstName.trim(),
         phone: cleanedPhone,
         captchaToken: captchaToken ?? undefined,
       });
@@ -60,6 +89,11 @@ export function SignupPage() {
       setSubmitting(false);
     }
   };
+
+  const formattedPreview =
+    surname.trim() && firstName.trim()
+      ? formatFullName(surname, firstName)
+      : 'Surname, First Name';
 
   return (
     <PublicShell>
@@ -103,15 +137,35 @@ export function SignupPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="signup-name">Full name</Label>
-              <Input
-                id="signup-name"
-                required
-                autoComplete="name"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Maria Santos"
-              />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="signup-surname">Surname</Label>
+                  <Input
+                    id="signup-surname"
+                    required
+                    maxLength={60}
+                    autoComplete="family-name"
+                    value={surname}
+                    onChange={(e) => setSurname(e.target.value)}
+                    placeholder="Santos"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="signup-firstname">First name</Label>
+                  <Input
+                    id="signup-firstname"
+                    required
+                    maxLength={60}
+                    autoComplete="given-name"
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    placeholder="Maria"
+                  />
+                </div>
+              </div>
+              <p className="text-[12px] text-ink-muted">
+                Formatted as: <span className="font-medium text-ink-secondary">{formattedPreview}</span>
+              </p>
             </div>
 
             <div className="space-y-1.5">
@@ -137,7 +191,7 @@ export function SignupPage() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="maria@example.com"
+                placeholder="maria.santos@gmail.com"
               />
             </div>
 

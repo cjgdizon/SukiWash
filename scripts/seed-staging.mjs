@@ -64,7 +64,9 @@ const STAGING_USERS = [
     password: process.env.SEED_CUSTOMER_PASSWORD || SEED_DEFAULT_PASSWORD,
     role: 'customer',
     displayName: 'M. Santos',
-    fullName: 'Maria Santos',
+    surname: 'Santos',
+    firstName: 'Maria',
+    fullName: 'Santos, Maria',
     phone: '09171234567',
   },
   {
@@ -72,7 +74,9 @@ const STAGING_USERS = [
     password: process.env.SEED_CUSTOMER_PASSWORD || SEED_DEFAULT_PASSWORD,
     role: 'customer',
     displayName: 'K. Bautista',
-    fullName: 'Kenji Bautista',
+    surname: 'Bautista',
+    firstName: 'Kenji',
+    fullName: 'Bautista, Kenji',
     phone: '09187654321',
   },
 ];
@@ -95,6 +99,8 @@ async function ensureUsers() {
     const userMetadata = {
       display_name: spec.displayName,
       full_name: spec.fullName,
+      ...(spec.surname ? { surname: spec.surname } : {}),
+      ...(spec.firstName ? { first_name: spec.firstName } : {}),
       ...(spec.phone ? { phone: spec.phone } : {}),
     };
 
@@ -134,6 +140,8 @@ async function ensureUsers() {
       const { error: custErr } = await admin.from('customers').upsert(
         {
           account_id: user.id,
+          surname: spec.surname,
+          first_name: spec.firstName,
           full_name: spec.fullName,
           phone: spec.phone,
           email: spec.email,

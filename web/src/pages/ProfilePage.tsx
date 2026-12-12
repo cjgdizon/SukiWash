@@ -8,31 +8,52 @@ import { useToast } from '@/components/ui/toast';
 import { requireSupabase } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { formatRpcError } from '@/lib/errors';
+import { formatFullName, splitFullName, validateNamePart } from '@/lib/validation';
 
 export function ProfilePage() {
   const { account, customer, user, role, refreshProfile } = useAuth();
   const { pushToast } = useToast();
 
+  const initialParsed = splitFullName(customer?.full_name ?? account?.display_name ?? '');
   const [displayName, setDisplayName] = useState(account?.display_name ?? '');
-  const [fullName, setFullName] = useState(customer?.full_name ?? account?.display_name ?? '');
+  const [surname, setSurname] = useState(customer?.surname || initialParsed.surname);
+  const [firstName, setFirstName] = useState(customer?.first_name || initialParsed.firstName);
   const [phone, setPhone] = useState(customer?.phone ?? '');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    const parsed = splitFullName(customer?.full_name ?? account?.display_name ?? '');
     setDisplayName(account?.display_name ?? '');
-    setFullName(customer?.full_name ?? account?.display_name ?? '');
+    setSurname(customer?.surname || parsed.surname);
+    setFirstName(customer?.first_name || parsed.firstName);
     setPhone(customer?.phone ?? '');
   }, [account, customer]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+
+    if (role === 'customer') {
+      const surnameErr = validateNamePart(surname, 'Surname');
+      if (surnameErr) {
+        pushToast({ title: 'Could not save profile', description: surnameErr, tone: 'negative' });
+        return;
+      }
+      const firstNameErr = validateNamePart(firstName, 'First name');
+      if (firstNameErr) {
+        pushToast({ title: 'Could not save profile', description: firstNameErr, tone: 'negative' });
+        return;
+      }
+    }
+
     setSaving(true);
     try {
       const client = requireSupabase();
       const { error } = await client.rpc('update_my_profile', {
         p_display_name: displayName.trim(),
-        p_full_name: role === 'customer' ? fullName.trim() : null,
+        p_full_name: role === 'customer' ? formatFullName(surname, firstName) : null,
         p_phone: role === 'customer' ? phone.trim() || null : null,
+        p_surname: role === 'customer' ? surname.trim() : null,
+        p_first_name: role === 'customer' ? firstName.trim() : null,
       });
       if (error) throw error;
       await refreshProfile();
@@ -75,13 +96,40 @@ export function ProfilePage() {
           {role === 'customer' && (
             <>
               <div className="space-y-1.5">
-                <Label htmlFor="prof-full">Full name on receipts</Label>
-                <Input
-                  id="prof-full"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="prof-surname">Surname (on receipts)</Label>
+                    <Input
+                      id="prof-surname"
+                      required
+                      maxLength={60}
+                      autoComplete="family-name"
+                      value={surname}
+                      onChange={(e) => setSurname(e.target.value)}
+                      placeholder="Santos"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="prof-firstname">First name (on receipts)</Label>
+                    <Input
+                      id="prof-firstname"
+                      required
+                      maxLength={60}
+                      autoComplete="given-name"
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                      placeholder="Maria"
+                    />
+                  </div>
+                </div>
+                <p className="text-[12px] text-ink-muted">
+                  Formatted as:{' '}
+                  <span className="font-medium text-ink-secondary">
+                    {surname.trim() && firstName.trim()
+                      ? formatFullName(surname, firstName)
+                      : 'Surname, First Name'}
+                  </span>
+                </p>
               </div>
 
               <div className="space-y-1.5">

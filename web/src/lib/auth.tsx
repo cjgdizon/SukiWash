@@ -10,6 +10,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import type { AccountRow, CustomerRow, UserRole } from '@/lib/types';
+import { formatFullName } from '@/lib/validation';
 
 interface AuthContextValue {
   session: Session | null;
@@ -22,7 +23,8 @@ interface AuthContextValue {
   signUpCustomer: (params: {
     email: string;
     password: string;
-    fullName: string;
+    surname: string;
+    firstName: string;
     phone: string;
     captchaToken?: string;
   }) => Promise<void>;
@@ -184,18 +186,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async ({
       email,
       password,
-      fullName,
+      surname,
+      firstName,
       phone,
       captchaToken,
     }: {
       email: string;
       password: string;
-      fullName: string;
+      surname: string;
+      firstName: string;
       phone: string;
       captchaToken?: string;
     }) => {
       if (!supabase) throw new Error('Supabase is not configured.');
-      const cleanName = fullName.trim();
+      const cleanSurname = surname.trim();
+      const cleanFirstName = firstName.trim();
+      const formattedName = formatFullName(cleanSurname, cleanFirstName);
       const cleanPhone = phone.trim();
       const { data, error } = await supabase.auth.signUp({
         email: email.trim().toLowerCase(),
@@ -203,8 +209,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         options: {
           captchaToken,
           data: {
-            full_name: cleanName,
-            display_name: cleanName,
+            surname: cleanSurname,
+            first_name: cleanFirstName,
+            full_name: formattedName,
+            display_name: formattedName,
             phone: cleanPhone,
           },
         },

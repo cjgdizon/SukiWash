@@ -1,6 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { loadActiveAccount, resolveUserClient } from '../_shared/auth.ts';
 import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
+import { validateEmailSyntaxAndDomain, verifyEmailDomainDns } from '../_shared/validation.ts';
 
 const ALLOWED_STAFF_ROLES = new Set(['owner', 'cashier', 'attendant']);
 
@@ -43,14 +44,20 @@ Deno.serve(async (req) => {
     }
 
     if (action === 'create_staff') {
-      const email = String(body?.email ?? '').trim().toLowerCase();
+      const rawEmail = String(body?.email ?? '');
       const password = String(body?.password ?? '');
       const displayName = String(body?.display_name ?? '').trim();
       const role = String(body?.role ?? '').trim();
 
-      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        return jsonResponse({ error: 'Valid email is required.' }, 400);
+      const emailCheck = validateEmailSyntaxAndDomain(rawEmail);
+      if (!emailCheck.ok) {
+        return jsonResponse({ error: emailCheck.error }, 400);
       }
+      const dnsCheck = await verifyEmailDomainDns(emailCheck.domain);
+      if (!dnsCheck.ok) {
+        return jsonResponse({ error: dnsCheck.error }, 400);
+      }
+      const email = emailCheck.normalized;
       if (!displayName || displayName.length > 120) {
         return jsonResponse({ error: 'Display name (1-120 chars) is required.' }, 400);
       }

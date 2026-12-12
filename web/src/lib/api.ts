@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { CatalogData } from '@/lib/types';
+import { validateRealEmail } from '@/lib/validation';
 
 export function requireSupabase() {
   if (!supabase) {
@@ -146,6 +147,42 @@ export async function callStaffAdmin(payload: Record<string, unknown>) {
     throw new Error(typeof json?.error === 'string' ? json.error : 'Staff action failed.');
   }
   return json;
+}
+
+export async function validateEmailDeliverable(
+  email: string,
+): Promise<{ valid: true; normalized: string } | { valid: false; error: string }> {
+  const localCheck = validateRealEmail(email);
+  if (!localCheck.ok) {
+    return { valid: false, error: localCheck.error };
+  }
+
+  const url = import.meta.env.VITE_SUPABASE_URL;
+  const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+  if (!url || !anonKey) {
+    return { valid: true, normalized: localCheck.normalized };
+  }
+
+  try {
+    const res = await fetch(`${url}/functions/v1/validate-email`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: anonKey,
+      },
+      body: JSON.stringify({ email: localCheck.normalized }),
+    });
+    if (!res.ok) {
+      return { valid: true, normalized: localCheck.normalized };
+    }
+    const json = await res.json().catch(() => null);
+    if (json && json.valid === false && typeof json.error === 'string') {
+      return { valid: false, error: json.error };
+    }
+    return { valid: true, normalized: localCheck.normalized };
+  } catch {
+    return { valid: true, normalized: localCheck.normalized };
+  }
 }
 
 export async function logVisitorNavigation(payload: {
