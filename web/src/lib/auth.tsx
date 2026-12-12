@@ -19,15 +19,17 @@ interface AuthContextValue {
   customer: CustomerRow | null;
   role: UserRole | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<AccountRow | null>;
+  signIn: (email: string, password: string, captchaToken?: string) => Promise<AccountRow | null>;
   signUpCustomer: (params: {
     email: string;
     password: string;
     surname: string;
     firstName: string;
     phone: string;
+    captchaToken?: string;
   }) => Promise<void>;
   signOut: () => Promise<void>;
+  refreshSession: () => Promise<boolean>;
   refreshProfile: () => Promise<void>;
 }
 
@@ -111,20 +113,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSessionState]);
 
   useEffect(() => {
-    if (!supabase) {
+    const client = supabase;
+    if (!client) {
       setLoading(false);
       return;
     }
 
     let active = true;
-    supabase.auth.getSession().then(async ({ data }) => {
+    client.auth.getSession().then(async ({ data }) => {
       if (!active) return;
-      setSession(data.session);
-      await loadAccountAndCustomer(data.session?.user?.id);
+      const initialSession = data.session;
+      if (initialSession) {
+        const tokenExpired =
+          typeof initialSession.expires_at === 'number' &&
+          initialSession.expires_at * 1000 <= Date.now();
+        const { data: sessionActive, error: activeErr } = tokenExpired
+          ? { data: false, error: null }
+          : await client.rpc('is_session_active');
+        if (tokenExpired || (!activeErr && sessionActive === false)) {
+          await client.auth.signOut({ scope: 'local' }).catch(() => {});
+          if (active) {
+            clearSessionState();
+            setLoading(false);
+          }
+          return;
+        }
+      }
+      setSession(initialSession);
+      await loadAccountAndCustomer(initialSession?.user?.id);
       if (active) setLoading(false);
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+    const { data: listener } = client.auth.onAuthStateChange((event, nextSession) => {
       if (!nextSession) {
         clearSessionState(event === 'SIGNED_OUT');
         setLoading(false);
@@ -143,11 +163,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSessionState, loadAccountAndCustomer]);
 
   const signIn = useCallback(
-    async (email: string, password: string) => {
+    async (email: string, password: string, captchaToken?: string) => {
       if (!supabase) throw new Error('Supabase is not configured.');
       const { data, error } = await supabase.auth.signInWithPassword({
         email: email.trim().toLowerCase(),
         password,
+        options: captchaToken ? { captchaToken } : undefined,
       });
       if (error) throw error;
       setSession(data.session);
@@ -168,12 +189,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       surname,
       firstName,
       phone,
+      captchaToken,
     }: {
       email: string;
       password: string;
       surname: string;
       firstName: string;
       phone: string;
+      captchaToken?: string;
     }) => {
       if (!supabase) throw new Error('Supabase is not configured.');
       const cleanSurname = surname.trim();
@@ -184,6 +207,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         email: email.trim().toLowerCase(),
         password,
         options: {
+          captchaToken,
           data: {
             surname: cleanSurname,
             first_name: cleanFirstName,
@@ -204,9 +228,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     if (!supabase) return;
-    await supabase.auth.signOut();
-    clearSessionState();
+    try {
+      await supabase.auth.signOut({ scope: 'local' });
+    } finally {
+      clearSessionState();
+    }
   }, [clearSessionState]);
+
+  const refreshSession = useCallback(async (): Promise<boolean> => {
+    if (!supabase) return false;
+    const { data, error } = await supabase.auth.refreshSession();
+    if (error || !data.session) return false;
+    setSession(data.session);
+    return true;
+  }, []);
 
   const refreshProfile = useCallback(async () => {
     await loadAccountAndCustomer(session?.user?.id);
@@ -224,6 +259,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signIn,
         signUpCustomer,
         signOut,
+        refreshSession,
         refreshProfile,
       }}
     >

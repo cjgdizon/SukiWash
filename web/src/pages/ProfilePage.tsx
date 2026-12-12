@@ -5,18 +5,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/toast';
-import { requireSupabase, validateEmailDeliverable } from '@/lib/api';
+import { requireSupabase } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { formatRpcError } from '@/lib/errors';
-import {
-  formatFullName,
-  splitFullName,
-  validateNamePart,
-  validateRealEmail,
-} from '@/lib/validation';
+import { formatFullName, splitFullName, validateNamePart } from '@/lib/validation';
 
 export function ProfilePage() {
-  const { account, customer, role, refreshProfile } = useAuth();
+  const { account, customer, user, role, refreshProfile } = useAuth();
   const { pushToast } = useToast();
 
   const initialParsed = splitFullName(customer?.full_name ?? account?.display_name ?? '');
@@ -24,7 +19,6 @@ export function ProfilePage() {
   const [surname, setSurname] = useState(customer?.surname || initialParsed.surname);
   const [firstName, setFirstName] = useState(customer?.first_name || initialParsed.firstName);
   const [phone, setPhone] = useState(customer?.phone ?? '');
-  const [email, setEmail] = useState(customer?.email ?? '');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -33,7 +27,6 @@ export function ProfilePage() {
     setSurname(customer?.surname || parsed.surname);
     setFirstName(customer?.first_name || parsed.firstName);
     setPhone(customer?.phone ?? '');
-    setEmail(customer?.email ?? '');
   }, [account, customer]);
 
   const handleSubmit = async (e: FormEvent) => {
@@ -50,31 +43,15 @@ export function ProfilePage() {
         pushToast({ title: 'Could not save profile', description: firstNameErr, tone: 'negative' });
         return;
       }
-      const emailSyntax = validateRealEmail(email);
-      if (!emailSyntax.ok) {
-        pushToast({ title: 'Could not save profile', description: emailSyntax.error, tone: 'negative' });
-        return;
-      }
     }
 
     setSaving(true);
     try {
-      let normalizedEmail: string | null = null;
-      if (role === 'customer') {
-        const emailCheck = await validateEmailDeliverable(email);
-        if (!emailCheck.valid) {
-          pushToast({ title: 'Could not save profile', description: emailCheck.error, tone: 'negative' });
-          return;
-        }
-        normalizedEmail = emailCheck.normalized;
-      }
-
       const client = requireSupabase();
       const { error } = await client.rpc('update_my_profile', {
         p_display_name: displayName.trim(),
         p_full_name: role === 'customer' ? formatFullName(surname, firstName) : null,
         p_phone: role === 'customer' ? phone.trim() || null : null,
-        p_email: role === 'customer' ? normalizedEmail : null,
         p_surname: role === 'customer' ? surname.trim() : null,
         p_first_name: role === 'customer' ? firstName.trim() : null,
       });
@@ -172,12 +149,14 @@ export function ProfilePage() {
                 <Input
                   id="prof-email"
                   type="email"
-                  required
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="maria.santos@gmail.com"
+                  value={user?.email ?? ''}
+                  readOnly
+                  aria-describedby="prof-email-hint"
+                  className="text-ink-secondary"
                 />
+                <p id="prof-email-hint" className="text-[13px] text-ink-muted">
+                  This is your sign-in email.
+                </p>
               </div>
             </>
           )}

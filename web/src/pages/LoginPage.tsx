@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { PublicShell } from '@/components/suki/public-shell';
+import { isTurnstileConfigured, TurnstileWidget } from '@/components/suki/turnstile-widget';
 import { AnimatedGridPattern } from '@/components/ui/animated-grid-pattern';
 import { BlurFade } from '@/components/ui/blur-fade';
 import { BorderBeam } from '@/components/ui/border-beam';
@@ -17,7 +18,9 @@ export function LoginPage() {
   const { signIn } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from;
+  const locationState = location.state as { from?: string; reason?: string } | null;
+  const from = locationState?.from;
+  const timedOutForInactivity = locationState?.reason === 'inactivity';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -25,24 +28,34 @@ export function LoginPage() {
   const [resetSent, setResetSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (isTurnstileConfigured && !captchaToken) {
+      setError('Please complete the security check before continuing.');
+      return;
+    }
     setSubmitting(true);
     try {
       if (resetMode) {
         if (!supabase) throw new Error('Supabase is not configured.');
         const { error: resetErr } = await supabase.auth.resetPasswordForEmail(
           email.trim().toLowerCase(),
-          { redirectTo: `${window.location.origin}/reset-password` },
+          {
+            redirectTo: `${window.location.origin}/reset-password`,
+            captchaToken: captchaToken ?? undefined,
+          },
         );
         if (resetErr) throw resetErr;
         setResetSent(true);
+        setCaptchaResetKey((k) => k + 1);
         return;
       }
 
-      const account = await signIn(email, password);
+      const account = await signIn(email, password, captchaToken ?? undefined);
       const role = account?.role;
       // Staff always route to their operational screen; customers return to requested page or /bookings
       if (role && role !== 'customer') {
@@ -52,6 +65,7 @@ export function LoginPage() {
       }
     } catch (err) {
       setError(formatRpcError(err, 'Could not sign in. Check your email and password.'));
+      setCaptchaResetKey((k) => k + 1);
     } finally {
       setSubmitting(false);
     }
@@ -88,6 +102,15 @@ export function LoginPage() {
               </p>
             )}
           </div>
+
+          {timedOutForInactivity && !error && !resetMode && (
+            <div
+              role="status"
+              className="rounded-[10px] border border-hairline bg-raised px-3.5 py-2.5 text-[13px] text-ink-secondary"
+            >
+              You were signed out after 3 minutes of inactivity. Sign in again to continue.
+            </div>
+          )}
 
           {error && (
             <div
@@ -147,6 +170,8 @@ export function LoginPage() {
                 />
               </div>
             )}
+
+            <TurnstileWidget onTokenChange={setCaptchaToken} resetKey={captchaResetKey} />
 
             <ShimmerButton type="submit" className="h-12 sm:h-11 w-full" disabled={submitting}>
               {submitting ? (

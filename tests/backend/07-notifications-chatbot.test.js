@@ -55,10 +55,11 @@ describe('TC-017 & TC-019: Notification Outage Fallback, Scheduled Reminders, an
 
     const { data: inboxRows } = await custA
       .from('notifications')
-      .select('notification_id, read_at')
+      .select('notification_id, read_at, message')
       .eq('event_id', resched.event_id)
       .single();
     expect(inboxRows.read_at).toBeNull();
+    expect(inboxRows.message).not.toContain('NBC 4821');
 
     // Mark notification as read via RPC
     const readRes = await custA.rpc('mark_notification_read', { p_notification_id: inboxRows.notification_id });

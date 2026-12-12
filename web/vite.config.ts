@@ -17,8 +17,9 @@ function resolvePublicSupabaseEnv(mode: string) {
   const webEnv = loadEnv(mode, __dirname, 'VITE_');
   let url = webEnv.VITE_SUPABASE_URL ?? '';
   let anonKey = webEnv.VITE_SUPABASE_ANON_KEY ?? '';
+  let turnstileSiteKey = webEnv.VITE_TURNSTILE_SITE_KEY ?? '';
 
-  if (!url || !anonKey) {
+  if (!url || !anonKey || !turnstileSiteKey) {
     const rootEnvLocal = path.resolve(__dirname, '..', '.env.local');
     if (fs.existsSync(rootEnvLocal)) {
       const content = fs.readFileSync(rootEnvLocal, 'utf8');
@@ -35,43 +36,21 @@ function resolvePublicSupabaseEnv(mode: string) {
         if (!anonKey && (key === 'VITE_SUPABASE_ANON_KEY' || key === 'SUPABASE_ANON_KEY')) {
           anonKey = val;
         }
+        if (
+          !turnstileSiteKey &&
+          (key === 'VITE_TURNSTILE_SITE_KEY' || key === 'TURNSTILE_SITE_KEY')
+        ) {
+          turnstileSiteKey = val;
+        }
       }
     }
   }
 
-  return { url, anonKey };
+  return { url, anonKey, turnstileSiteKey };
 }
 
-function resolveBraveBinary(): string | null {
-  const candidates =
-    process.platform === 'win32'
-      ? [
-          process.env.ProgramFiles &&
-            path.join(process.env.ProgramFiles, 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe'),
-          process.env['ProgramFiles(x86)'] &&
-            path.join(process.env['ProgramFiles(x86)'], 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe'),
-          process.env.LocalAppData &&
-            path.join(process.env.LocalAppData, 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe'),
-        ]
-      : process.platform === 'darwin'
-        ? ['/Applications/Brave Browser.app/Contents/MacOS/Brave Browser']
-        : ['/usr/bin/brave-browser', '/usr/bin/brave'];
-
-  for (const candidate of candidates) {
-    if (candidate && fs.existsSync(candidate)) return candidate;
-  }
-  return null;
-}
-
-export default defineConfig(({ command, mode }) => {
+export default defineConfig(({ mode }) => {
   const pub = resolvePublicSupabaseEnv(mode);
-
-  if (command === 'serve' && !process.env.BROWSER) {
-    const brave = resolveBraveBinary();
-    if (brave) {
-      process.env.BROWSER = brave;
-    }
-  }
 
   return {
     plugins: [react(), tailwindcss()],
@@ -83,6 +62,7 @@ export default defineConfig(({ command, mode }) => {
     define: {
       'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(pub.url),
       'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(pub.anonKey),
+      'import.meta.env.VITE_TURNSTILE_SITE_KEY': JSON.stringify(pub.turnstileSiteKey),
     },
     server: {
       port: 5173,

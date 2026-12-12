@@ -6,6 +6,7 @@ import {
   CHATBOT_FALLBACK_REPLY,
   normalizePhPhoneNumber,
   shouldSendSmsForEvent,
+  verifiedEmail,
 } from '../../supabase/functions/_shared/providers.ts';
 import { resolveRateLimitKey, timingSafeEqual } from '../../supabase/functions/_shared/request.ts';
 
@@ -20,6 +21,13 @@ describe('External notification and LLM provider helpers', () => {
     expect(shouldSendSmsForEvent('payment_recorded')).toBe(false);
     expect(shouldSendSmsForEvent('no_show')).toBe(false);
     expect(shouldSendSmsForEvent('completed')).toBe(false);
+  });
+
+  it('returns an email address only when the sign-in account has confirmed it', () => {
+    expect(verifiedEmail({ email: ' a@b.com ', email_confirmed_at: '2026-01-01T00:00:00Z' })).toBe('a@b.com');
+    expect(verifiedEmail({ email: 'a@b.com', email_confirmed_at: null })).toBeNull();
+    expect(verifiedEmail({ email: '', email_confirmed_at: '2026-01-01T00:00:00Z' })).toBeNull();
+    expect(verifiedEmail(null)).toBeNull();
   });
 
   it('normalizes Philippine mobile numbers cleanly', () => {
