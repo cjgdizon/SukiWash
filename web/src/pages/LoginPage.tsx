@@ -17,7 +17,9 @@ export function LoginPage() {
   const { signIn } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from;
+  const locationState = location.state as { from?: string; reason?: string } | null;
+  const from = locationState?.from;
+  const timedOutForInactivity = locationState?.reason === 'inactivity';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -88,6 +90,15 @@ export function LoginPage() {
               </p>
             )}
           </div>
+
+          {timedOutForInactivity && !error && !resetMode && (
+            <div
+              role="status"
+              className="rounded-[10px] border border-hairline bg-raised px-3.5 py-2.5 text-[13px] text-ink-secondary"
+            >
+              You were signed out after 3 minutes of inactivity. Sign in again to continue.
+            </div>
+          )}
 
           {error && (
             <div

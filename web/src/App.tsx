@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
+import { InactivityGuard } from '@/components/suki/inactivity-guard';
 import { ProtectedRoute } from '@/components/suki/protected-route';
 import { VisitorTracker } from '@/components/suki/visitor-tracker';
 import { ToastProvider } from '@/components/ui/toast';
@@ -71,6 +72,7 @@ export function App() {
         <ToastProvider>
           <BrowserRouter>
             <VisitorTracker />
+            <InactivityGuard />
             <Suspense fallback={<RouteFallback />}>
               <Routes>
                 {/* Public */}
