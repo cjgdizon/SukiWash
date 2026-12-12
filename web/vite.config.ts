@@ -17,8 +17,9 @@ function resolvePublicSupabaseEnv(mode: string) {
   const webEnv = loadEnv(mode, __dirname, 'VITE_');
   let url = webEnv.VITE_SUPABASE_URL ?? '';
   let anonKey = webEnv.VITE_SUPABASE_ANON_KEY ?? '';
+  let turnstileSiteKey = webEnv.VITE_TURNSTILE_SITE_KEY ?? '';
 
-  if (!url || !anonKey) {
+  if (!url || !anonKey || !turnstileSiteKey) {
     const rootEnvLocal = path.resolve(__dirname, '..', '.env.local');
     if (fs.existsSync(rootEnvLocal)) {
       const content = fs.readFileSync(rootEnvLocal, 'utf8');
@@ -35,11 +36,17 @@ function resolvePublicSupabaseEnv(mode: string) {
         if (!anonKey && (key === 'VITE_SUPABASE_ANON_KEY' || key === 'SUPABASE_ANON_KEY')) {
           anonKey = val;
         }
+        if (
+          !turnstileSiteKey &&
+          (key === 'VITE_TURNSTILE_SITE_KEY' || key === 'TURNSTILE_SITE_KEY')
+        ) {
+          turnstileSiteKey = val;
+        }
       }
     }
   }
 
-  return { url, anonKey };
+  return { url, anonKey, turnstileSiteKey };
 }
 
 export default defineConfig(({ mode }) => {
@@ -55,6 +62,7 @@ export default defineConfig(({ mode }) => {
     define: {
       'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(pub.url),
       'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(pub.anonKey),
+      'import.meta.env.VITE_TURNSTILE_SITE_KEY': JSON.stringify(pub.turnstileSiteKey),
     },
     server: {
       port: 5173,

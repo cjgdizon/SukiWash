@@ -18,12 +18,13 @@ interface AuthContextValue {
   customer: CustomerRow | null;
   role: UserRole | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<AccountRow | null>;
+  signIn: (email: string, password: string, captchaToken?: string) => Promise<AccountRow | null>;
   signUpCustomer: (params: {
     email: string;
     password: string;
     fullName: string;
     phone: string;
+    captchaToken?: string;
   }) => Promise<void>;
   signOut: () => Promise<void>;
   refreshSession: () => Promise<boolean>;
@@ -160,11 +161,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSessionState, loadAccountAndCustomer]);
 
   const signIn = useCallback(
-    async (email: string, password: string) => {
+    async (email: string, password: string, captchaToken?: string) => {
       if (!supabase) throw new Error('Supabase is not configured.');
       const { data, error } = await supabase.auth.signInWithPassword({
         email: email.trim().toLowerCase(),
         password,
+        options: captchaToken ? { captchaToken } : undefined,
       });
       if (error) throw error;
       setSession(data.session);
@@ -184,11 +186,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password,
       fullName,
       phone,
+      captchaToken,
     }: {
       email: string;
       password: string;
       fullName: string;
       phone: string;
+      captchaToken?: string;
     }) => {
       if (!supabase) throw new Error('Supabase is not configured.');
       const cleanName = fullName.trim();
@@ -197,6 +201,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         email: email.trim().toLowerCase(),
         password,
         options: {
+          captchaToken,
           data: {
             full_name: cleanName,
             display_name: cleanName,
