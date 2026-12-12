@@ -5,7 +5,9 @@ import { Dialog } from '@/components/ui/dialog';
 import { useAuth } from '@/lib/auth';
 import {
   evaluateInactivityPhase,
+  isServerSessionExpired,
   shouldAcceptActivityReset,
+  shouldRefreshActiveSession,
 } from '@/lib/inactivity';
 
 const LAST_ACTIVITY_STORAGE_KEY = 'sukiwash_last_activity_at';
@@ -35,23 +37,24 @@ function clearStoredActivity(): void {
 }
 
 export function InactivityGuard() {
-  const { session, signOut } = useAuth();
+  const { session, signOut, refreshSession } = useAuth();
   const navigate = useNavigate();
   const isSignedIn = Boolean(session);
 
   const [warningSeconds, setWarningSeconds] = useState<number | null>(null);
   const [signingOut, setSigningOut] = useState(false);
+  const [extending, setExtending] = useState(false);
 
   const lastActivityRef = useRef<number>(Date.now());
+  const lastServerRefreshRef = useRef<number>(Date.now());
+  const refreshingRef = useRef<boolean>(false);
   const warningOpenRef = useRef<boolean>(false);
   const loggingOutRef = useRef<boolean>(false);
+  const sessionExpiresAtRef = useRef<number | undefined>(session?.expires_at);
 
-  const resetActivity = useCallback((now = Date.now()) => {
-    lastActivityRef.current = now;
-    warningOpenRef.current = false;
-    setWarningSeconds(null);
-    writeStoredActivity(now);
-  }, []);
+  useEffect(() => {
+    sessionExpiresAtRef.current = session?.expires_at;
+  }, [session?.expires_at]);
 
   const performLogout = useCallback(
     async (reason: 'inactivity' | 'manual') => {
@@ -75,17 +78,49 @@ export function InactivityGuard() {
     [navigate, signOut],
   );
 
+  const extendServerSession = useCallback(
+    async (explicit: boolean) => {
+      if (refreshingRef.current || loggingOutRef.current) return;
+      refreshingRef.current = true;
+      if (explicit) setExtending(true);
+      try {
+        const refreshed = await refreshSession();
+        if (!refreshed) {
+          if (explicit) {
+            await performLogout('inactivity');
+          }
+          return;
+        }
+        const now = Date.now();
+        lastServerRefreshRef.current = now;
+        if (explicit) {
+          lastActivityRef.current = now;
+          warningOpenRef.current = false;
+          setWarningSeconds(null);
+          writeStoredActivity(now);
+        }
+      } finally {
+        refreshingRef.current = false;
+        if (explicit) setExtending(false);
+      }
+    },
+    [performLogout, refreshSession],
+  );
+
   useEffect(() => {
     if (!isSignedIn) {
       warningOpenRef.current = false;
       loggingOutRef.current = false;
+      refreshingRef.current = false;
       setWarningSeconds(null);
       setSigningOut(false);
+      setExtending(false);
       return;
     }
 
     const startNow = Date.now();
     lastActivityRef.current = startNow;
+    lastServerRefreshRef.current = startNow;
     warningOpenRef.current = false;
     loggingOutRef.current = false;
     setWarningSeconds(null);
@@ -93,7 +128,12 @@ export function InactivityGuard() {
 
     const evaluate = () => {
       if (loggingOutRef.current) return;
-      const state = evaluateInactivityPhase(lastActivityRef.current, Date.now());
+      const now = Date.now();
+      if (isServerSessionExpired(sessionExpiresAtRef.current, now)) {
+        void performLogout('inactivity');
+        return;
+      }
+      const state = evaluateInactivityPhase(lastActivityRef.current, now);
       if (state.phase === 'active') {
         if (warningOpenRef.current) {
           warningOpenRef.current = false;
@@ -116,6 +156,9 @@ export function InactivityGuard() {
       }
       lastActivityRef.current = now;
       writeStoredActivity(now);
+      if (shouldRefreshActiveSession(lastServerRefreshRef.current, now)) {
+        void extendServerSession(false);
+      }
     };
 
     const handleVisibilityChange = () => {
@@ -152,14 +195,14 @@ export function InactivityGuard() {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('storage', handleStorage);
     };
-  }, [isSignedIn, performLogout]);
+  }, [extendServerSession, isSignedIn, performLogout]);
 
   if (!isSignedIn || warningSeconds === null) return null;
 
   return (
     <Dialog
       open
-      onClose={() => resetActivity()}
+      onClose={() => void extendServerSession(true)}
       title="Still there?"
       description="For your security, inactive sessions sign out automatically."
     >
@@ -174,17 +217,17 @@ export function InactivityGuard() {
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
           <Button
             variant="secondary"
-            disabled={signingOut}
+            disabled={signingOut || extending}
             onClick={() => void performLogout('manual')}
           >
             Sign out now
           </Button>
           <Button
             variant="primary"
-            disabled={signingOut}
-            onClick={() => resetActivity()}
+            disabled={signingOut || extending}
+            onClick={() => void extendServerSession(true)}
           >
-            Stay signed in
+            {extending ? 'Extending session...' : 'Stay signed in'}
           </Button>
         </div>
       </div>

@@ -3,7 +3,10 @@ import {
   ACTIVITY_THROTTLE_MS,
   evaluateInactivityPhase,
   INACTIVITY_TIMEOUT_MS,
+  isServerSessionExpired,
+  SESSION_KEEPALIVE_INTERVAL_MS,
   shouldAcceptActivityReset,
+  shouldRefreshActiveSession,
   WARNING_COUNTDOWN_MS,
 } from '../../web/src/lib/inactivity.ts';
 
@@ -51,5 +54,18 @@ describe('Inactivity timeout state machine', () => {
     expect(shouldAcceptActivityReset(last, last + ACTIVITY_THROTTLE_MS - 1, false)).toBe(false);
     expect(shouldAcceptActivityReset(last, last + ACTIVITY_THROTTLE_MS, false)).toBe(true);
     expect(shouldAcceptActivityReset(last, last + 10_000, true)).toBe(false);
+  });
+
+  it('tracks active server session keepalive cadence and JWT expiration boundary', () => {
+    const lastRefresh = 1_000_000;
+    expect(SESSION_KEEPALIVE_INTERVAL_MS).toBe(90_000);
+
+    expect(shouldRefreshActiveSession(lastRefresh, lastRefresh + 89_999)).toBe(false);
+    expect(shouldRefreshActiveSession(lastRefresh, lastRefresh + 90_000)).toBe(true);
+
+    expect(isServerSessionExpired(undefined, 1_000_000)).toBe(false);
+    expect(isServerSessionExpired(1_001, 1_000_000)).toBe(false);
+    expect(isServerSessionExpired(1_000, 1_000_000)).toBe(true);
+    expect(isServerSessionExpired(999, 1_000_000)).toBe(true);
   });
 });

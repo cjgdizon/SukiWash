@@ -10,7 +10,9 @@ export const supabase = isSupabaseConfigured
       auth: {
         flowType: 'pkce',
         persistSession: true,
-        autoRefreshToken: true,
+        // Disabled so idle tabs never silently extend the server-side inactivity window;
+        // InactivityGuard refreshes the session only on real user activity or "Stay signed in".
+        autoRefreshToken: false,
         detectSessionInUrl: false,
       },
     })
