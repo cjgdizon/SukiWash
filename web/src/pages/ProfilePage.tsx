@@ -95,41 +95,31 @@ export function ProfilePage() {
 
           {role === 'customer' && (
             <>
-              <div className="space-y-1.5">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="prof-surname">Surname (on receipts)</Label>
-                    <Input
-                      id="prof-surname"
-                      required
-                      maxLength={60}
-                      autoComplete="family-name"
-                      value={surname}
-                      onChange={(e) => setSurname(e.target.value)}
-                      placeholder="Santos"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="prof-firstname">First name (on receipts)</Label>
-                    <Input
-                      id="prof-firstname"
-                      required
-                      maxLength={60}
-                      autoComplete="given-name"
-                      value={firstName}
-                      onChange={(e) => setFirstName(e.target.value)}
-                      placeholder="Maria"
-                    />
-                  </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="prof-surname">Surname (on receipts)</Label>
+                  <Input
+                    id="prof-surname"
+                    required
+                    maxLength={60}
+                    autoComplete="family-name"
+                    value={surname}
+                    onChange={(e) => setSurname(e.target.value)}
+                    placeholder="Santos"
+                  />
                 </div>
-                <p className="text-[12px] text-ink-muted">
-                  Formatted as:{' '}
-                  <span className="font-medium text-ink-secondary">
-                    {surname.trim() && firstName.trim()
-                      ? formatFullName(surname, firstName)
-                      : 'Surname, First Name'}
-                  </span>
-                </p>
+                <div className="space-y-1.5">
+                  <Label htmlFor="prof-firstname">First name (on receipts)</Label>
+                  <Input
+                    id="prof-firstname"
+                    required
+                    maxLength={60}
+                    autoComplete="given-name"
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    placeholder="Maria"
+                  />
+                </div>
               </div>
 
               <div className="space-y-1.5">
