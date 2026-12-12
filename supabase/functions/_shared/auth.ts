@@ -24,6 +24,10 @@ export async function resolveUserClient(
   if (data.user.banned_until && new Date(data.user.banned_until).getTime() > Date.now()) {
     return { ok: false, error: 'Account is suspended', status: 401 };
   }
+  const { data: sessionActive, error: sessionErr } = await client.rpc('is_session_active');
+  if (sessionErr || sessionActive !== true) {
+    return { ok: false, error: 'Session expired due to inactivity', status: 401 };
+  }
   return { ok: true, userId: data.user.id, client };
 }
 

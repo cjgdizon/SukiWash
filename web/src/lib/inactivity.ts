@@ -4,6 +4,7 @@
 export const INACTIVITY_TIMEOUT_MS = 3 * 60 * 1000;
 export const WARNING_COUNTDOWN_MS = 30 * 1000;
 export const ACTIVITY_THROTTLE_MS = 1000;
+export const SESSION_KEEPALIVE_INTERVAL_MS = 90 * 1000;
 
 export type InactivityPhase =
   | { phase: 'active'; msUntilWarning: number }
@@ -38,4 +39,20 @@ export function shouldAcceptActivityReset(
 ): boolean {
   if (isWarningOpen) return false;
   return now - lastActivityAt >= throttleMs;
+}
+
+export function shouldRefreshActiveSession(
+  lastServerRefreshAt: number,
+  now: number,
+  intervalMs = SESSION_KEEPALIVE_INTERVAL_MS,
+): boolean {
+  return now - lastServerRefreshAt >= intervalMs;
+}
+
+export function isServerSessionExpired(
+  expiresAtSec: number | null | undefined,
+  now: number,
+): boolean {
+  if (typeof expiresAtSec !== 'number' || !Number.isFinite(expiresAtSec)) return false;
+  return expiresAtSec * 1000 <= now;
 }
