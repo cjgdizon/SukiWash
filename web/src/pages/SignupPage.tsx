@@ -13,7 +13,7 @@ import { ShimmerButton } from '@/components/ui/shimmer-button';
 import { validateEmailDeliverable } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { formatRpcError } from '@/lib/errors';
-import { formatFullName, validateNamePart, validateRealEmail } from '@/lib/validation';
+import { validateNamePart, validateRealEmail } from '@/lib/validation';
 
 export function SignupPage() {
   const { signUpCustomer } = useAuth();
@@ -90,11 +90,6 @@ export function SignupPage() {
     }
   };
 
-  const formattedPreview =
-    surname.trim() && firstName.trim()
-      ? formatFullName(surname, firstName)
-      : 'Surname, First Name';
-
   return (
     <PublicShell>
       <div className="relative overflow-hidden">
@@ -136,36 +131,31 @@ export function SignupPage() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-1.5">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="signup-surname">Surname</Label>
-                  <Input
-                    id="signup-surname"
-                    required
-                    maxLength={60}
-                    autoComplete="family-name"
-                    value={surname}
-                    onChange={(e) => setSurname(e.target.value)}
-                    placeholder="Santos"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="signup-firstname">First name</Label>
-                  <Input
-                    id="signup-firstname"
-                    required
-                    maxLength={60}
-                    autoComplete="given-name"
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                    placeholder="Maria"
-                  />
-                </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="signup-surname">Surname</Label>
+                <Input
+                  id="signup-surname"
+                  required
+                  maxLength={60}
+                  autoComplete="family-name"
+                  value={surname}
+                  onChange={(e) => setSurname(e.target.value)}
+                  placeholder="Santos"
+                />
               </div>
-              <p className="text-[12px] text-ink-muted">
-                Formatted as: <span className="font-medium text-ink-secondary">{formattedPreview}</span>
-              </p>
+              <div className="space-y-1.5">
+                <Label htmlFor="signup-firstname">First name</Label>
+                <Input
+                  id="signup-firstname"
+                  required
+                  maxLength={60}
+                  autoComplete="given-name"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  placeholder="Maria"
+                />
+              </div>
             </div>
 
             <div className="space-y-1.5">
