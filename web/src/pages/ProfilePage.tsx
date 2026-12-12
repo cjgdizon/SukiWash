@@ -10,20 +10,18 @@ import { useAuth } from '@/lib/auth';
 import { formatRpcError } from '@/lib/errors';
 
 export function ProfilePage() {
-  const { account, customer, role, refreshProfile } = useAuth();
+  const { account, customer, user, role, refreshProfile } = useAuth();
   const { pushToast } = useToast();
 
   const [displayName, setDisplayName] = useState(account?.display_name ?? '');
   const [fullName, setFullName] = useState(customer?.full_name ?? account?.display_name ?? '');
   const [phone, setPhone] = useState(customer?.phone ?? '');
-  const [email, setEmail] = useState(customer?.email ?? '');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     setDisplayName(account?.display_name ?? '');
     setFullName(customer?.full_name ?? account?.display_name ?? '');
     setPhone(customer?.phone ?? '');
-    setEmail(customer?.email ?? '');
   }, [account, customer]);
 
   const handleSubmit = async (e: FormEvent) => {
@@ -35,7 +33,6 @@ export function ProfilePage() {
         p_display_name: displayName.trim(),
         p_full_name: role === 'customer' ? fullName.trim() : null,
         p_phone: role === 'customer' ? phone.trim() || null : null,
-        p_email: role === 'customer' ? email.trim() || null : null,
       });
       if (error) throw error;
       await refreshProfile();
@@ -104,10 +101,14 @@ export function ProfilePage() {
                 <Input
                   id="prof-email"
                   type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
+                  value={user?.email ?? ''}
+                  readOnly
+                  aria-describedby="prof-email-hint"
+                  className="text-ink-secondary"
                 />
+                <p id="prof-email-hint" className="text-[13px] text-ink-muted">
+                  This is your sign-in email.
+                </p>
               </div>
             </>
           )}

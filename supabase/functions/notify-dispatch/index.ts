@@ -7,6 +7,7 @@ import {
   buildResendEmailPayload,
   normalizePhPhoneNumber,
   shouldSendSmsForEvent,
+  verifiedEmail,
 } from '../_shared/providers.ts';
 import { timingSafeEqual } from '../_shared/request.ts';
 
@@ -233,8 +234,8 @@ Deno.serve(async (req) => {
 
     const [customersRes, bookingsRes] = await Promise.all([
       recipientIds.length > 0
-        ? admin.from('customers').select('customer_id, account_id, full_name, email, phone').in('account_id', recipientIds)
-        : Promise.resolve({ data: [] as Array<{ account_id: string; email: string | null; phone: string | null }> }),
+        ? admin.from('customers').select('customer_id, account_id, full_name, phone').in('account_id', recipientIds)
+        : Promise.resolve({ data: [] as Array<{ account_id: string; phone: string | null }> }),
       bookingIds.length > 0
         ? admin.from('bookings').select('booking_id, booking_code').in('booking_id', bookingIds)
         : Promise.resolve({ data: [] as Array<{ booking_id: string; booking_code: string | null }> }),
@@ -269,17 +270,20 @@ Deno.serve(async (req) => {
         if (channel === 'email') {
           tasks.push(
             deliverChannel(admin, 'email', notice, isRetry, async () => {
-              if (!customer?.email) throw new Error('Missing customer email address.');
-              if (/\.(test|invalid|example|localhost)$/i.test(customer.email.trim())) {
+              const { data: authData, error: authError } = await admin.auth.admin.getUserById(notice.recipient_id);
+              if (authError) throw authError;
+              const to = verifiedEmail(authData.user);
+              if (!to) throw new Error('Missing verified email address.');
+              if (/\.(test|invalid|example|localhost)$/i.test(to)) {
                 throw new Error('Skipped email delivery to reserved test domain.');
               }
-              if (/@[^@\s]+\.(test|invalid|example|localhost)$/i.test(customer.email.trim())) {
+              if (/@[^@\s]+\.(test|invalid|example|localhost)$/i.test(to)) {
                 throw new Error('Skipped email delivery for reserved test domain.');
               }
 
               const payload = buildResendEmailPayload({
                 from: gmailTransport ? `SukiWash <${gmailUser}>` : resendFrom,
-                to: customer.email,
+                to,
                 notificationType: notice.type,
                 eventType,
                 message: notice.message,
@@ -289,7 +293,7 @@ Deno.serve(async (req) => {
               if (gmailTransport) {
                 const info = await gmailTransport.sendMail({
                   from: payload.from,
-                  to: customer.email,
+                  to,
                   subject: payload.subject,
                   text: payload.text,
                   html: payload.html,
