@@ -148,6 +148,37 @@ export async function callStaffAdmin(payload: Record<string, unknown>) {
   return json;
 }
 
+export async function logVisitorNavigation(payload: {
+  path: string;
+  session_id: string | null;
+  referrer?: string;
+}): Promise<void> {
+  const url = import.meta.env.VITE_SUPABASE_URL;
+  const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+  if (!url || !anonKey) return;
+
+  try {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      apikey: anonKey,
+    };
+    if (supabase) {
+      const { data } = await supabase.auth.getSession();
+      if (data.session?.access_token) {
+        headers.Authorization = `Bearer ${data.session.access_token}`;
+      }
+    }
+    await fetch(`${url}/functions/v1/visitor-log`, {
+      method: 'POST',
+      headers,
+      keepalive: true,
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    // Silent failure: visitor logging must never block or disrupt navigation.
+  }
+}
+
 /** Returns YYYY-MM-DD in Asia/Manila timezone. */
 export function getManilaDateString(offsetDays = 0): string {
   const date = new Date(Date.now() + offsetDays * 86_400_000);
