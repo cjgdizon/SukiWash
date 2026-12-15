@@ -95,8 +95,17 @@ export function formatRpcError(err: unknown, fallback = 'Something went wrong. P
   if (raw.includes('Invalid login credentials')) {
     return 'Email or password did not match. Check both and try again.';
   }
-  if (raw.includes('User already registered')) {
-    return 'An account with that email already exists. Try signing in instead.';
+  if (raw.includes('User already registered') || raw.includes('EMAIL_ALREADY_REGISTERED')) {
+    return 'This email has already been made. Try signing in instead.';
+  }
+  if (raw.includes('DUPLICATE_PLATE')) {
+    return 'This plate number is already registered. Please enter a different plate number.';
+  }
+  if (raw.includes('PLATE_DAILY_BOOKING_LIMIT')) {
+    return 'This plate number already has a booking on this date. Only one booking per plate per day is allowed.';
+  }
+  if (raw.includes('SUPPLY_CYCLE_ACTIVE')) {
+    return 'This supply is still within its 3-car usage limit and cannot be added again yet.';
   }
 
   return raw;

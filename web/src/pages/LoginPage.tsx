@@ -24,7 +24,6 @@ export function LoginPage() {
   const location = useLocation();
   const locationState = location.state as { from?: string; reason?: string } | null;
   const from = locationState?.from || readPendingBookingRedirect() || undefined;
-  const hasPendingBooking = Boolean(from && from.startsWith('/bookings/new'));
   const timedOutForInactivity = locationState?.reason === 'inactivity';
 
   const [email, setEmail] = useState('');
@@ -105,15 +104,14 @@ export function LoginPage() {
             <h1 className="font-display text-[30px] font-semibold leading-tight tracking-[-0.025em]">
               {resetMode ? 'Reset your password' : 'Sign in to SukiWash'}
             </h1>
-            {resetMode ? (
+            {resetMode && (
               <p className="text-[14px] text-ink-secondary">
                 Enter your account email and we will send a link to create a new password.
               </p>
-            ) : hasPendingBooking ? (
-              <p className="text-[14px] text-ink-secondary">
-                Your wash selection is saved. Sign in or create an account to pick your time slot.
-              </p>
-            ) : null}
+            )}
+            <p className="text-[12px] text-ink-muted">
+              Fields marked with <span className="font-semibold text-negative">*</span> are required.
+            </p>
           </div>
 
           {timedOutForInactivity && !error && !resetMode && (
@@ -145,12 +143,16 @@ export function LoginPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="login-email">Email address</Label>
+              <Label htmlFor="login-email">
+                Email address <span className="text-negative" aria-hidden="true">*</span>
+                <span className="sr-only">(required)</span>
+              </Label>
               <Input
                 id="login-email"
                 type="email"
                 autoComplete="email"
                 required
+                maxLength={100}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
@@ -160,7 +162,10 @@ export function LoginPage() {
             {!resetMode && (
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="login-password">Password</Label>
+                  <Label htmlFor="login-password">
+                    Password <span className="text-negative" aria-hidden="true">*</span>
+                    <span className="sr-only">(required)</span>
+                  </Label>
                   <button
                     type="button"
                     onClick={() => {

@@ -188,6 +188,17 @@ export interface StockItemRow {
   reorder_level: number | string;
   on_hand: number | string;
   is_active: boolean;
+  cars_per_unit?: number;
+}
+
+export interface StaffScheduleRow {
+  account_id: string;
+  weekday: number;
+  shift_start: string;
+  shift_end: string;
+  is_day_off: boolean;
+  notes: string | null;
+  updated_at?: string;
 }
 
 export interface StockMovementRow {

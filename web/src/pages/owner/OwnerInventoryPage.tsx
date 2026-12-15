@@ -51,6 +51,7 @@ export function OwnerInventoryPage() {
   const [itemName, setItemName] = useState('');
   const [itemUnit, setItemUnit] = useState('Liters');
   const [itemReorder, setItemReorder] = useState('2');
+  const [itemCarsPerUnit, setItemCarsPerUnit] = useState('3');
   const [itemOpeningQty, setItemOpeningQty] = useState('0');
   const [itemReason, setItemReason] = useState('');
 
@@ -94,6 +95,7 @@ export function OwnerInventoryPage() {
     setItemName('');
     setItemUnit('Liters');
     setItemReorder('2');
+    setItemCarsPerUnit('3');
     setItemOpeningQty('5');
     setItemReason('');
     setItemModalOpen(true);
@@ -104,6 +106,7 @@ export function OwnerInventoryPage() {
     setItemName(item.name);
     setItemUnit(item.unit);
     setItemReorder(String(Number(item.reorder_level)));
+    setItemCarsPerUnit(String(item.cars_per_unit ?? 3));
     setItemOpeningQty('0');
     setItemReason('');
     setItemModalOpen(true);
@@ -123,6 +126,7 @@ export function OwnerInventoryPage() {
         p_reason:
           itemReason.trim() ||
           (editingItem ? 'Updated stock item details' : 'Added stock item from owner inventory'),
+        p_cars_per_unit: Math.max(1, Math.round(Number(itemCarsPerUnit) || 3)),
       });
       if (error) throw error;
 
@@ -632,6 +636,24 @@ export function OwnerInventoryPage() {
                 className="font-mono"
               />
             </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="modal-si-cars-per-unit">Cars per 1 unit (usage limit)</Label>
+            <Input
+              id="modal-si-cars-per-unit"
+              type="number"
+              min={1}
+              max={100}
+              step="1"
+              required
+              value={itemCarsPerUnit}
+              onChange={(e) => setItemCarsPerUnit(e.target.value)}
+              className="font-mono"
+            />
+            <p className="text-[11.5px] text-ink-muted">
+              Example: 3 means 1 unit (such as 1 towel) covers 3 cars before adding another is enabled.
+            </p>
           </div>
 
           {!editingItem && (

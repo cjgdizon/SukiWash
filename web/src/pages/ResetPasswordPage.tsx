@@ -11,7 +11,7 @@ import { formatRpcError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 
 export function ResetPasswordPage() {
-  const { session, signOut } = useAuth();
+  const { signOut } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const exchangedRef = useRef(false);
 
@@ -35,21 +35,19 @@ export function ResetPasswordPage() {
             setReady(false);
           } else {
             setReady(true);
+            setSearchParams({}, { replace: true });
           }
-          setSearchParams({}, { replace: true });
         })
         .finally(() => setVerifying(false));
       return;
     }
 
-    if (session) {
-      setReady(true);
-      setVerifying(false);
-    } else if (!code) {
-      setError('This password reset link is invalid or has expired. Request a new one.');
+    if (!code && !exchangedRef.current) {
+      setError('Open the password reset link from your email to change your password.');
+      setReady(false);
       setVerifying(false);
     }
-  }, [searchParams, session, setSearchParams]);
+  }, [searchParams, setSearchParams]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();

@@ -36,6 +36,27 @@ const BLOCKED_EMAIL_DOMAINS = new Set([
 const EMAIL_PATTERN = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const TLD_PATTERN = /^[a-z]{2,24}$/;
 
+const BLOCKED_PLACEHOLDER_NAMES = new Set([
+  'test',
+  'testing',
+  'asdf',
+  'qwerty',
+  'zxcv',
+  'fake',
+  'none',
+  'null',
+  'admin',
+  'user',
+  'sample',
+  'demo',
+  'anonymous',
+  'unknown',
+  'na',
+  'n/a',
+]);
+
+const NAME_PART_PATTERN = /^[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ\s'.-]*$/u;
+
 export function validateNamePart(value: string, label: string): string | null {
   const trimmed = value.trim();
   if (!trimmed) {
@@ -46,6 +67,19 @@ export function validateNamePart(value: string, label: string): string | null {
   }
   if (trimmed.length > 60) {
     return `${label} must be 60 characters or fewer.`;
+  }
+  if (!NAME_PART_PATTERN.test(trimmed)) {
+    return `${label} must contain letters only (no numbers or symbols).`;
+  }
+  const letterCount = (trimmed.match(/[A-Za-zÀ-ÖØ-öø-ÿ]/gu) ?? []).length;
+  if (letterCount < 2) {
+    return `Enter your real ${label.toLowerCase()} (at least 2 letters).`;
+  }
+  if (/(.)\1{2,}/i.test(trimmed)) {
+    return `Enter your real ${label.toLowerCase()} without repeated characters.`;
+  }
+  if (BLOCKED_PLACEHOLDER_NAMES.has(trimmed.toLowerCase())) {
+    return `Please enter your real ${label.toLowerCase()}.`;
   }
   return null;
 }
