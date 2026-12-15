@@ -73,13 +73,16 @@ Deno.serve(async (req) => {
         email,
         password,
         email_confirm: true,
-        user_metadata: { display_name: displayName, full_name: displayName },
+        user_metadata: { display_name: displayName, full_name: 'Staff, Account' },
         app_metadata: { sukiwash_staff_role: role, skip_customer_profile: 'true' },
       });
 
       if (createErr || !created?.user) {
         return jsonResponse({ error: createErr?.message ?? 'Failed to create staff auth user' }, 400);
       }
+
+      // Remove any customer profile created by auth.users trigger before app_metadata was merged
+      await admin.from('customers').delete().eq('account_id', created.user.id);
 
       const { error: acctErr } = await admin
         .from('accounts')

@@ -340,7 +340,7 @@ export function CatalogPage() {
                                 +{formatDuration(rate.duration_minutes)}
                               </span>
                               <span className="text-[16px] font-semibold text-ink">
-                                +{formatPhp(rate.price)}
+                                +{formatPhp(rate.price, { decimals: Number(rate.price) % 1 === 0 ? 0 : 2 })}
                               </span>
                             </div>
                           </button>
@@ -383,7 +383,9 @@ export function CatalogPage() {
                             </p>
                           </div>
                           <span className="font-mono font-medium text-ink tabular-nums shrink-0">
-                            {formatPhp(activePackage.rate.price)}
+                            {formatPhp(activePackage.rate.price, {
+                              decimals: Number(activePackage.rate.price) % 1 === 0 ? 0 : 2,
+                            })}
                           </span>
                         </div>
 
@@ -415,7 +417,9 @@ export function CatalogPage() {
                                   </div>
                                 </div>
                                 <span className="font-mono text-ink-secondary tabular-nums shrink-0">
-                                  +{formatPhp(rate.price)}
+                                  +{formatPhp(rate.price, {
+                                    decimals: Number(rate.price) % 1 === 0 ? 0 : 2,
+                                  })}
                                 </span>
                               </div>
                             </motion.div>
@@ -442,7 +446,11 @@ export function CatalogPage() {
                       <div>
                         <p className="text-[12px] text-ink-muted">Estimated total</p>
                         <p className="font-mono text-[30px] font-semibold leading-none text-ink tabular-nums mt-1">
-                          <NumberTicker value={estimatedTotal} prefix="₱" decimalPlaces={2} />
+                          <NumberTicker
+                            value={estimatedTotal}
+                            prefix="₱"
+                            decimalPlaces={estimatedTotal % 1 === 0 ? 0 : 2}
+                          />
                         </p>
                       </div>
                       <div className="text-right">

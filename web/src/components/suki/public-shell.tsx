@@ -322,7 +322,7 @@ export function PublicShell({
       <footer
         className={cn(
           'border-t border-hairline bg-surface/70',
-          showMobileBottomNav && 'pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0',
+          showMobileBottomNav && 'pb-[calc(7.5rem+env(safe-area-inset-bottom))] md:pb-0',
         )}
       >
         <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-5 py-7 text-[13.5px] text-ink-muted sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:pr-24">

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { PublicShell } from '@/components/suki/public-shell';
 import { isTurnstileConfigured, TurnstileWidget } from '@/components/suki/turnstile-widget';
@@ -12,12 +12,22 @@ import { PasswordInput } from '@/components/ui/password-input';
 import { ShimmerButton } from '@/components/ui/shimmer-button';
 import { validateEmailDeliverable } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import {
+  consumePendingBookingRedirect,
+  readPendingBookingRedirect,
+} from '@/lib/booking-intent';
 import { formatRpcError } from '@/lib/errors';
 import { validateNamePart, validateRealEmail } from '@/lib/validation';
 
 export function SignupPage() {
   const { signUpCustomer } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const from =
+    (location.state as { from?: string } | null)?.from ||
+    readPendingBookingRedirect() ||
+    undefined;
+  const hasPendingBooking = Boolean(from && from.startsWith('/bookings/new'));
 
   const [surname, setSurname] = useState('');
   const [firstName, setFirstName] = useState('');
@@ -81,7 +91,12 @@ export function SignupPage() {
         phone: cleanedPhone,
         captchaToken: captchaToken ?? undefined,
       });
-      navigate('/vehicles?onboarding=1', { replace: true });
+      const pendingBooking = consumePendingBookingRedirect();
+      const target =
+        from && from.startsWith('/bookings/new')
+          ? from
+          : pendingBooking || '/vehicles?onboarding=1';
+      navigate(target, { replace: true });
     } catch (err) {
       setError(formatRpcError(err, 'Could not create your account. Please check your details.'));
       setCaptchaResetKey((k) => k + 1);
@@ -116,8 +131,9 @@ export function SignupPage() {
               Create your customer account
             </h1>
             <p className="text-[14px] text-ink-secondary">
-              Add your mobile number so booking confirmations and ready-for-pickup alerts reach you
-              by SMS and email.
+              {hasPendingBooking
+                ? 'Your wash selection is saved. Create your account to pick your time slot and receive booking updates by SMS and email.'
+                : 'Add your mobile number so booking confirmations and ready-for-pickup alerts reach you by SMS and email.'}
             </p>
           </div>
 

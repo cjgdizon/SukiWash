@@ -3,6 +3,11 @@ const PHP_FORMATTER = new Intl.NumberFormat('en-PH', {
   maximumFractionDigits: 2,
 });
 
+const PHP_WHOLE_FORMATTER = new Intl.NumberFormat('en-PH', {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+});
+
 const MANILA_TIME_FORMATTER = new Intl.DateTimeFormat('en-PH', {
   timeZone: 'Asia/Manila',
   hour: 'numeric',
@@ -24,11 +29,15 @@ const MANILA_SHORT_DATE_FORMATTER = new Intl.DateTimeFormat('en-PH', {
   day: 'numeric',
 });
 
-/** Formats a numeric amount in Philippine Pesos with consistent decimals (e.g. ₱1,250.00). */
-export function formatPhp(amount: number | string | null | undefined): string {
+/** Formats a numeric amount in Philippine Pesos (e.g. ₱1,250.00 or ₱1,250 when decimals=0). */
+export function formatPhp(
+  amount: number | string | null | undefined,
+  options?: { decimals?: 0 | 2 },
+): string {
   const num = typeof amount === 'string' ? Number(amount) : (amount ?? 0);
-  if (!Number.isFinite(num)) return '₱0.00';
-  return `₱${PHP_FORMATTER.format(num)}`;
+  const whole = options?.decimals === 0;
+  if (!Number.isFinite(num)) return whole ? '₱0' : '₱0.00';
+  return `₱${(whole ? PHP_WHOLE_FORMATTER : PHP_FORMATTER).format(num)}`;
 }
 
 /** Formats an ISO timestamp in Asia/Manila 12-hour clock (e.g. 2:30 PM). */

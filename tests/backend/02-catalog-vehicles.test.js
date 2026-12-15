@@ -44,50 +44,64 @@ describe('TC-004 & TC-005: Service Catalog, Duration Rules, and Customer Vehicle
     });
     expect(tempSvcRes.error).toBeNull();
     const tempSvcId = tempSvcRes.data.service.service_id;
+    let booked;
 
-    const testDate = allocateTestDate();
-    const { data: booked, error: bookErr } = await custA.rpc('create_booking', {
-      p_vehicle_id: vios.vehicle_id,
-      p_service_ids: [tempSvcId],
-      p_starts_at: manilaIso(testDate, '10:00'),
-      p_request_key: randomUUID(),
-    });
-    expect(bookErr).toBeNull();
+    try {
+      const testDate = allocateTestDate();
+      const { data: bookedData, error: bookErr } = await custA.rpc('create_booking', {
+        p_vehicle_id: vios.vehicle_id,
+        p_service_ids: [tempSvcId],
+        p_starts_at: manilaIso(testDate, '10:00'),
+        p_request_key: randomUUID(),
+      });
+      expect(bookErr).toBeNull();
+      booked = bookedData;
 
-    // Deactivate temporary package
-    const deactRes = await owner.rpc('upsert_service', {
-      p_name: tempSvcRes.data.service.name,
-      p_kind: 'package',
-      p_inclusions: 'Temporary test wash package',
-      p_is_active: false,
-      p_prices: [{ vehicle_type_id: sedanId, price: 999, duration_minutes: 90 }],
-      p_service_id: tempSvcId,
-      p_reason: 'TC-004 deactivate service',
-    });
-    expect(deactRes.error).toBeNull();
+      // Deactivate temporary package
+      const deactRes = await owner.rpc('upsert_service', {
+        p_name: tempSvcRes.data.service.name,
+        p_kind: 'package',
+        p_inclusions: 'Temporary test wash package',
+        p_is_active: false,
+        p_prices: [{ vehicle_type_id: sedanId, price: 999, duration_minutes: 90 }],
+        p_service_id: tempSvcId,
+        p_reason: 'TC-004 deactivate service',
+      });
+      expect(deactRes.error).toBeNull();
 
-    // Public catalog hides deactivated service
-    const { data: publicSvcs } = await anon.from('services').select('service_id').eq('service_id', tempSvcId);
-    expect(publicSvcs).toEqual([]);
+      // Public catalog hides deactivated service
+      const { data: publicSvcs } = await anon.from('services').select('service_id').eq('service_id', tempSvcId);
+      expect(publicSvcs).toEqual([]);
 
-    // New booking with deactivated service is rejected
-    const { error: rejErr } = await custA.rpc('create_booking', {
-      p_vehicle_id: vios.vehicle_id,
-      p_service_ids: [tempSvcId],
-      p_starts_at: manilaIso(testDate, '14:00'),
-      p_request_key: randomUUID(),
-    });
-    expect(rejErr).not.toBeNull();
-    expect(rejErr.message).toContain('INACTIVE_SERVICE');
+      // New booking with deactivated service is rejected
+      const { error: rejErr } = await custA.rpc('create_booking', {
+        p_vehicle_id: vios.vehicle_id,
+        p_service_ids: [tempSvcId],
+        p_starts_at: manilaIso(testDate, '14:00'),
+        p_request_key: randomUUID(),
+      });
+      expect(rejErr).not.toBeNull();
+      expect(rejErr.message).toContain('INACTIVE_SERVICE');
 
-    // Historical booking line snapshot keeps original 299 / 30 min
-    const { data: histLine } = await custA
-      .from('booking_lines')
-      .select('price, duration_minutes')
-      .eq('booking_id', booked.booking.booking_id)
-      .single();
-    expect(Number(histLine.price)).toBe(299);
-    expect(histLine.duration_minutes).toBe(30);
+      // Historical booking line snapshot keeps original 299 / 30 min
+      const { data: histLine } = await custA
+        .from('booking_lines')
+        .select('price, duration_minutes')
+        .eq('booking_id', booked.booking.booking_id)
+        .single();
+      expect(Number(histLine.price)).toBe(299);
+      expect(histLine.duration_minutes).toBe(30);
+    } finally {
+      await owner.rpc('upsert_service', {
+        p_name: tempSvcRes.data.service.name,
+        p_kind: 'package',
+        p_inclusions: 'Temporary test wash package',
+        p_is_active: false,
+        p_prices: [{ vehicle_type_id: sedanId, price: 299, duration_minutes: 30 }],
+        p_service_id: tempSvcId,
+        p_reason: 'TC-004 cleanup',
+      });
+    }
 
     // Release test booking bay allocation via cancel
     await custA.rpc('cancel_booking', {

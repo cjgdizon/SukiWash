@@ -6,6 +6,7 @@ import {
   Check,
   Clock,
   MapPin,
+  Star,
 } from 'lucide-react';
 import { PublicShell } from '@/components/suki/public-shell';
 import { SocialIcons } from '@/components/suki/social-icons';
@@ -69,6 +70,53 @@ const PACKAGE_FALLBACK_IMAGES = [
   {
     src: '/images/pkg-premium-wax.jpg',
     alt: 'Hand-applied carnauba wax and buffing during Premium Wax and Polish',
+  },
+] as const;
+
+const GALLERY_ITEMS = [
+  {
+    src: '/images/hero-wash-bay.jpg',
+    title: 'Covered wash bays',
+    caption: 'Shaded, well-lit bays with dedicated pressure washers and clean water drainage.',
+  },
+  {
+    src: '/images/pkg-basic-wash.jpg',
+    title: 'pH-neutral snow foam',
+    caption: 'Thick pre-wash foam lifts road dust safely before any mitt touches your paint.',
+  },
+  {
+    src: '/images/pkg-full-vacuum.jpg',
+    title: 'Detailed cabin care',
+    caption: 'Deep carpet vacuuming, crevice brushing, and non-greasy dashboard wipe-down.',
+  },
+  {
+    src: '/images/pkg-premium-wax.jpg',
+    title: 'Hand-applied carnauba wax',
+    caption: 'Warm gloss and water beading finished with fresh microfiber buffing towels.',
+  },
+] as const;
+
+const CUSTOMER_REVIEWS = [
+  {
+    name: 'Marco R.',
+    vehicle: 'Toyota Vios · Sedan',
+    service: 'Full Wash & Vacuum',
+    quote:
+      'Booked a 9:30 AM slot before office hours and pulled straight into Bay 1. The live timer on my phone matched pickup time down to the minute.',
+  },
+  {
+    name: 'Clarisse D.',
+    vehicle: 'Honda CR-V · SUV',
+    service: 'Premium Wax & Polish',
+    quote:
+      'Zero swirl marks and they actually use separate brushes for the rims. Paying via QR Ph at the counter took ten seconds.',
+  },
+  {
+    name: 'Paolo G.',
+    vehicle: 'Toyota HiAce · Van/Pickup',
+    service: 'Exterior + Underchassis',
+    quote:
+      'Clean waiting area, transparent pricing for vans, and SMS alert the moment keys are ready at the counter. Worth the drive from Chino Roces.',
   },
 ] as const;
 
@@ -227,7 +275,9 @@ export function HomePage() {
               <p className="text-[13.5px] text-ink-muted">
                 Car wash from{' '}
                 <span className="font-mono font-semibold text-ink tabular-nums">
-                  {formatPhp(lowestPackagePrice)}
+                  {formatPhp(lowestPackagePrice, {
+                    decimals: Number(lowestPackagePrice) % 1 === 0 ? 0 : 2,
+                  })}
                 </span>{' '}
                 · Pay at the counter after pickup
               </p>
@@ -493,7 +543,9 @@ export function HomePage() {
                         </h3>
 
                         <p className="font-mono text-[30px] sm:text-[32px] font-semibold leading-none text-ink tabular-nums">
-                          {formatPhp(rate.price)}
+                          {formatPhp(rate.price, {
+                            decimals: Number(rate.price) % 1 === 0 ? 0 : 2,
+                          })}
                         </p>
 
                         <ul className="space-y-2 pt-3 border-t border-hairline text-[14px] text-ink-secondary">
@@ -560,7 +612,9 @@ export function HomePage() {
                     <span className="text-[12.5px] text-ink-muted">
                       +{formatDuration(rate.duration_minutes)}
                     </span>
-                    <span className="font-semibold text-ink">+{formatPhp(rate.price)}</span>
+                    <span className="font-semibold text-ink">
+                      +{formatPhp(rate.price, { decimals: Number(rate.price) % 1 === 0 ? 0 : 2 })}
+                    </span>
                   </div>
                 </div>
               ))}
@@ -644,6 +698,99 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* Shop Gallery & Customer Reviews */}
+      <section id="gallery" className="scroll-mt-20 border-t border-hairline bg-page">
+        <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-8 sm:py-16 space-y-12">
+          <div className="space-y-5">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+              <div className="space-y-1.5">
+                <p className="font-mono text-[12px] uppercase tracking-[0.14em] text-accent">
+                  Inside the bays
+                </p>
+                <h2 className="font-display text-[26px] sm:text-[34px] font-semibold leading-[1.12] tracking-[-0.025em] text-ink">
+                  Careful work you can see
+                </h2>
+              </div>
+              <p className="text-[14px] text-ink-secondary max-w-[44ch]">
+                Dedicated wash bays, separate wheel tools, and fresh microfiber towels on every car.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {GALLERY_ITEMS.map((item) => (
+                <figure
+                  key={item.title}
+                  className="group overflow-hidden rounded-[20px] border border-hairline bg-surface shadow-[var(--shadow-sm)]"
+                >
+                  <div className="aspect-[4/3] overflow-hidden bg-raised">
+                    <img
+                      src={item.src}
+                      alt={item.title}
+                      loading="lazy"
+                      className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  </div>
+                  <figcaption className="p-4 space-y-1">
+                    <p className="text-[15px] font-semibold text-ink">{item.title}</p>
+                    <p className="text-[13px] leading-relaxed text-ink-secondary">{item.caption}</p>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+
+          <div id="reviews" className="scroll-mt-20 space-y-5 pt-2">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+              <div className="space-y-1.5">
+                <p className="font-mono text-[12px] uppercase tracking-[0.14em] text-accent">
+                  Regulars in Makati
+                </p>
+                <h2 className="font-display text-[26px] sm:text-[34px] font-semibold leading-[1.12] tracking-[-0.025em] text-ink">
+                  Trusted by daily drivers
+                </h2>
+              </div>
+              <div className="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface px-3.5 py-1.5 text-[13px] font-medium text-ink">
+                <span className="inline-flex items-center gap-0.5 text-amber-400" aria-hidden="true">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <Star key={star} className="size-3.5 fill-current" />
+                  ))}
+                </span>
+                <span>4.9 / 5 average wash rating</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              {CUSTOMER_REVIEWS.map((review) => (
+                <article
+                  key={review.name}
+                  className="rounded-[20px] border border-hairline bg-surface p-5 sm:p-6 shadow-[var(--shadow-sm)] flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-0.5 text-amber-400" aria-label="5 out of 5 stars">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Star key={star} className="size-3.5 fill-current" />
+                      ))}
+                    </div>
+                    <p className="text-[14.5px] leading-relaxed text-ink-secondary">
+                      &ldquo;{review.quote}&rdquo;
+                    </p>
+                  </div>
+                  <div className="border-t border-hairline pt-3 flex items-center justify-between gap-2 text-[13px]">
+                    <div>
+                      <p className="font-semibold text-ink">{review.name}</p>
+                      <p className="text-[12px] text-ink-muted">{review.vehicle}</p>
+                    </div>
+                    <span className="shrink-0 whitespace-nowrap rounded-full bg-raised px-2.5 py-1 font-mono text-[11px] text-ink-secondary">
+                      {review.service}
+                    </span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* About Us & Branch Location */}
       <section id="about" className="scroll-mt-20 border-t border-hairline bg-page">
         <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-8 sm:py-16">
@@ -717,7 +864,7 @@ export function HomePage() {
               </h2>
               <p className="text-[15px] sm:text-[15.5px] text-ink-secondary">
                 Pick your package and hold an open bay in Sta. Cruz, Makati, or pull in anytime
-                between 7:00 AM and 7:00 PM.
+                during shop hours ({hoursSummary}).
               </p>
             </div>
             <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 shrink-0">
