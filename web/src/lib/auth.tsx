@@ -10,6 +10,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import type { AccountRow, CustomerRow, UserRole } from '@/lib/types';
+import { formatFullName } from '@/lib/validation';
 
 interface AuthContextValue {
   session: Session | null;
@@ -18,16 +19,17 @@ interface AuthContextValue {
   customer: CustomerRow | null;
   role: UserRole | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<AccountRow | null>;
+  signIn: (email: string, password: string, captchaToken?: string) => Promise<AccountRow | null>;
   signUpCustomer: (params: {
     email: string;
     password: string;
-    fullName: string;
-    surname?: string;
-    firstName?: string;
+    surname: string;
+    firstName: string;
     phone: string;
+    captchaToken?: string;
   }) => Promise<void>;
   signOut: () => Promise<void>;
+  refreshSession: () => Promise<boolean>;
   refreshProfile: () => Promise<void>;
 }
 
@@ -111,20 +113,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSessionState]);
 
   useEffect(() => {
-    if (!supabase) {
+    const client = supabase;
+    if (!client) {
       setLoading(false);
       return;
     }
 
     let active = true;
-    supabase.auth.getSession().then(async ({ data }) => {
+    client.auth.getSession().then(async ({ data }) => {
       if (!active) return;
-      setSession(data.session);
-      await loadAccountAndCustomer(data.session?.user?.id);
+      const initialSession = data.session;
+      if (initialSession) {
+        const tokenExpired =
+          typeof initialSession.expires_at === 'number' &&
+          initialSession.expires_at * 1000 <= Date.now();
+        const { data: sessionActive, error: activeErr } = tokenExpired
+          ? { data: false, error: null }
+          : await client.rpc('is_session_active');
+        if (tokenExpired || (!activeErr && sessionActive === false)) {
+          await client.auth.signOut({ scope: 'local' }).catch(() => {});
+          if (active) {
+            clearSessionState();
+            setLoading(false);
+          }
+          return;
+        }
+      }
+      setSession(initialSession);
+      await loadAccountAndCustomer(initialSession?.user?.id);
       if (active) setLoading(false);
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+    const { data: listener } = client.auth.onAuthStateChange((event, nextSession) => {
       if (!nextSession) {
         clearSessionState(event === 'SIGNED_OUT');
         setLoading(false);
@@ -143,11 +163,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSessionState, loadAccountAndCustomer]);
 
   const signIn = useCallback(
-    async (email: string, password: string) => {
+    async (email: string, password: string, captchaToken?: string) => {
       if (!supabase) throw new Error('Supabase is not configured.');
       const { data, error } = await supabase.auth.signInWithPassword({
         email: email.trim().toLowerCase(),
         password,
+        options: captchaToken ? { captchaToken } : undefined,
       });
       if (error) throw error;
       setSession(data.session);
@@ -165,32 +186,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async ({
       email,
       password,
-      fullName,
       surname,
       firstName,
       phone,
+      captchaToken,
     }: {
       email: string;
       password: string;
-      fullName: string;
-      surname?: string;
-      firstName?: string;
+      surname: string;
+      firstName: string;
       phone: string;
+      captchaToken?: string;
     }) => {
       if (!supabase) throw new Error('Supabase is not configured.');
-      const cleanName = fullName.trim();
+      const cleanSurname = surname.trim();
+      const cleanFirstName = firstName.trim();
+      const formattedName = formatFullName(cleanSurname, cleanFirstName);
       const cleanPhone = phone.trim();
-      const displayName =
-        firstName && surname ? `${firstName.trim()} ${surname.trim()}` : cleanName;
       const { data, error } = await supabase.auth.signUp({
         email: email.trim().toLowerCase(),
         password,
         options: {
+          captchaToken,
           data: {
-            full_name: cleanName,
-            ...(surname ? { surname: surname.trim() } : {}),
-            ...(firstName ? { first_name: firstName.trim() } : {}),
-            display_name: displayName,
+            surname: cleanSurname,
+            first_name: cleanFirstName,
+            full_name: formattedName,
+            display_name: formattedName,
             phone: cleanPhone,
           },
         },
@@ -206,9 +228,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     if (!supabase) return;
-    await supabase.auth.signOut();
-    clearSessionState();
+    try {
+      await supabase.auth.signOut({ scope: 'local' });
+    } finally {
+      clearSessionState();
+    }
   }, [clearSessionState]);
+
+  const refreshSession = useCallback(async (): Promise<boolean> => {
+    if (!supabase) return false;
+    const { data, error } = await supabase.auth.refreshSession();
+    if (error || !data.session) return false;
+    setSession(data.session);
+    return true;
+  }, []);
 
   const refreshProfile = useCallback(async () => {
     await loadAccountAndCustomer(session?.user?.id);
@@ -226,6 +259,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signIn,
         signUpCustomer,
         signOut,
+        refreshSession,
         refreshProfile,
       }}
     >

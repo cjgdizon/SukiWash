@@ -22,6 +22,8 @@ export interface AccountRow {
 export interface CustomerRow {
   customer_id: string;
   account_id: string | null;
+  surname: string;
+  first_name: string;
   full_name: string;
   phone: string | null;
   email: string | null;

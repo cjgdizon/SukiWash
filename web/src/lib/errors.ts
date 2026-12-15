@@ -80,6 +80,18 @@ export function formatRpcError(err: unknown, fallback = 'Something went wrong. P
     const detail = raw.split('FORBIDDEN:')[1]?.trim();
     return detail || 'Your account does not have permission for this action.';
   }
+  if (raw.includes('INVALID_FULL_NAME')) {
+    return 'Enter both surname and first name in "Surname, First Name" format (no commas inside either field).';
+  }
+  if (raw.includes('INVALID_SURNAME')) {
+    return 'Enter a valid surname without commas.';
+  }
+  if (raw.includes('INVALID_FIRST_NAME')) {
+    return 'Enter a valid first name without commas.';
+  }
+  if (raw.includes('INVALID_EMAIL')) {
+    return 'Please enter a real, deliverable email address.';
+  }
   if (raw.includes('Invalid login credentials')) {
     return 'Email or password did not match. Check both and try again.';
   }

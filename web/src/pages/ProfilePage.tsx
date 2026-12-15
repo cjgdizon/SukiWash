@@ -7,53 +7,53 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/toast';
 import { requireSupabase } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import {
-  formatCustomerFullName,
-  splitCustomerFullName,
-  validateCustomerNameParts,
-} from '@/lib/customer-name';
 import { formatRpcError } from '@/lib/errors';
+import { formatFullName, splitFullName, validateNamePart } from '@/lib/validation';
 
 export function ProfilePage() {
-  const { account, customer, role, refreshProfile } = useAuth();
+  const { account, customer, user, role, refreshProfile } = useAuth();
   const { pushToast } = useToast();
 
-  const initialParts = splitCustomerFullName(customer?.full_name ?? account?.display_name ?? '');
+  const initialParsed = splitFullName(customer?.full_name ?? account?.display_name ?? '');
   const [displayName, setDisplayName] = useState(account?.display_name ?? '');
-  const [firstName, setFirstName] = useState(initialParts.firstName);
-  const [surname, setSurname] = useState(initialParts.surname);
+  const [surname, setSurname] = useState(customer?.surname || initialParsed.surname);
+  const [firstName, setFirstName] = useState(customer?.first_name || initialParsed.firstName);
   const [phone, setPhone] = useState(customer?.phone ?? '');
-  const [email, setEmail] = useState(customer?.email ?? '');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    const parts = splitCustomerFullName(customer?.full_name ?? account?.display_name ?? '');
+    const parsed = splitFullName(customer?.full_name ?? account?.display_name ?? '');
     setDisplayName(account?.display_name ?? '');
-    setFirstName(parts.firstName);
-    setSurname(parts.surname);
+    setSurname(customer?.surname || parsed.surname);
+    setFirstName(customer?.first_name || parsed.firstName);
     setPhone(customer?.phone ?? '');
-    setEmail(customer?.email ?? '');
   }, [account, customer]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+
     if (role === 'customer') {
-      const nameErr = validateCustomerNameParts(surname, firstName);
-      if (nameErr) {
-        pushToast({ title: 'Invalid name', description: nameErr, tone: 'negative' });
+      const surnameErr = validateNamePart(surname, 'Surname');
+      if (surnameErr) {
+        pushToast({ title: 'Could not save profile', description: surnameErr, tone: 'negative' });
+        return;
+      }
+      const firstNameErr = validateNamePart(firstName, 'First name');
+      if (firstNameErr) {
+        pushToast({ title: 'Could not save profile', description: firstNameErr, tone: 'negative' });
         return;
       }
     }
+
     setSaving(true);
     try {
       const client = requireSupabase();
-      const formattedFullName =
-        role === 'customer' ? formatCustomerFullName(surname, firstName) : null;
       const { error } = await client.rpc('update_my_profile', {
         p_display_name: displayName.trim(),
-        p_full_name: formattedFullName,
+        p_full_name: role === 'customer' ? formatFullName(surname, firstName) : null,
         p_phone: role === 'customer' ? phone.trim() || null : null,
-        p_email: role === 'customer' ? email.trim() || null : null,
+        p_surname: role === 'customer' ? surname.trim() : null,
+        p_first_name: role === 'customer' ? firstName.trim() : null,
       });
       if (error) throw error;
       await refreshProfile();
@@ -95,25 +95,29 @@ export function ProfilePage() {
 
           {role === 'customer' && (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label htmlFor="prof-first-name">First name on receipts</Label>
-                  <Input
-                    id="prof-first-name"
-                    required
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                    placeholder="Maria"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="prof-surname">Surname on receipts</Label>
+                  <Label htmlFor="prof-surname">Surname (on receipts)</Label>
                   <Input
                     id="prof-surname"
                     required
+                    maxLength={60}
+                    autoComplete="family-name"
                     value={surname}
                     onChange={(e) => setSurname(e.target.value)}
                     placeholder="Santos"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="prof-firstname">First name (on receipts)</Label>
+                  <Input
+                    id="prof-firstname"
+                    required
+                    maxLength={60}
+                    autoComplete="given-name"
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    placeholder="Maria"
                   />
                 </div>
               </div>
@@ -135,10 +139,14 @@ export function ProfilePage() {
                 <Input
                   id="prof-email"
                   type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
+                  value={user?.email ?? ''}
+                  readOnly
+                  aria-describedby="prof-email-hint"
+                  className="text-ink-secondary"
                 />
+                <p id="prof-email-hint" className="text-[13px] text-ink-muted">
+                  This is your sign-in email.
+                </p>
               </div>
             </>
           )}

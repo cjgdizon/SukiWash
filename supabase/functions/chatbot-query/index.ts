@@ -2,7 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { resolveUserClient } from '../_shared/auth.ts';
 import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
 import { buildGeminiRequestBody, CHATBOT_FALLBACK_REPLY } from '../_shared/providers.ts';
-import { resolveRateLimitKey } from '../_shared/request.ts';
+import { createRateLimiter, resolveRateLimitKey } from '../_shared/request.ts';
 
 const LLM_TIMEOUT_MS = 4200;
 const RATE_WINDOW_MS = 60_000;
@@ -10,8 +10,11 @@ const RATE_MAX_REQUESTS = 20;
 const RATE_MAX_BUCKETS = 1000;
 const ANON_GLOBAL_MAX_REQUESTS = 40;
 const CHATBOT_LINKS = { catalog: '/catalog', bookings: '/bookings' } as const;
-// shortcut: isolate-local Map without shared KV; move to Upstash/Postgres rate table if multi-isolate abuse occurs
-const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+const checkKeyRateLimit = createRateLimiter({
+  windowMs: RATE_WINDOW_MS,
+  maxRequests: RATE_MAX_REQUESTS,
+  maxBuckets: RATE_MAX_BUCKETS,
+});
 let anonGlobalBucket = { count: 0, resetAt: 0 };
 
 function checkRateLimit(key: string, isAuthenticated: boolean): boolean {
@@ -25,21 +28,7 @@ function checkRateLimit(key: string, isAuthenticated: boolean): boolean {
       anonGlobalBucket.count += 1;
     }
   }
-
-  const entry = rateBuckets.get(key);
-  if (!entry || now > entry.resetAt) {
-    if (rateBuckets.size >= RATE_MAX_BUCKETS) {
-      for (const [k, v] of rateBuckets) {
-        if (now > v.resetAt) rateBuckets.delete(k);
-      }
-      if (rateBuckets.size >= RATE_MAX_BUCKETS) return false;
-    }
-    rateBuckets.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
-    return true;
-  }
-  if (entry.count >= RATE_MAX_REQUESTS) return false;
-  entry.count += 1;
-  return true;
+  return checkKeyRateLimit(key, now);
 }
 
 function groundedScopeFor(isCustomer: boolean) {
