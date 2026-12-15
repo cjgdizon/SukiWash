@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { roleHomePath, useAuth } from '@/lib/auth';
+import { savePendingBookingRedirect } from '@/lib/booking-intent';
 import type { UserRole } from '@/lib/types';
 
 interface ProtectedRouteProps {
@@ -23,7 +24,9 @@ export function ProtectedRoute({ allowedRoles, children }: ProtectedRouteProps) 
   }
 
   if (!user) {
-    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+    const requestedPath = location.pathname + location.search;
+    savePendingBookingRedirect(requestedPath);
+    return <Navigate to="/login" replace state={{ from: requestedPath }} />;
   }
 
   if (!role || !allowedRoles.includes(role)) {

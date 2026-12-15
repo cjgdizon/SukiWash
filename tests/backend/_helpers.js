@@ -132,12 +132,14 @@ export function postEdgeFunction(fnName, body, headers = {}) {
 }
 
 export async function releaseAllActiveAssignmentsAndTestAllocations(attendantIds = []) {
-  const nowIso = new Date().toISOString();
+  // Offset by +60s so minor client/DB clock skew never violates CHECK (released_at >= assigned_at)
+  const nowIso = new Date(Date.now() + 60_000).toISOString();
   if (attendantIds.length > 0) {
-    await admin
+    const { error } = await admin
       .from('assignments')
       .update({ released_at: nowIso, reason: 'Test suite cleanup' })
       .in('attendant_id', attendantIds)
       .is('released_at', null);
+    if (error) throw new Error(`Failed to release active assignments: ${error.message}`);
   }
 }

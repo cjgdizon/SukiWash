@@ -23,6 +23,8 @@ interface AuthContextValue {
     email: string;
     password: string;
     fullName: string;
+    surname?: string;
+    firstName?: string;
     phone: string;
   }) => Promise<void>;
   signOut: () => Promise<void>;
@@ -164,23 +166,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       email,
       password,
       fullName,
+      surname,
+      firstName,
       phone,
     }: {
       email: string;
       password: string;
       fullName: string;
+      surname?: string;
+      firstName?: string;
       phone: string;
     }) => {
       if (!supabase) throw new Error('Supabase is not configured.');
       const cleanName = fullName.trim();
       const cleanPhone = phone.trim();
+      const displayName =
+        firstName && surname ? `${firstName.trim()} ${surname.trim()}` : cleanName;
       const { data, error } = await supabase.auth.signUp({
         email: email.trim().toLowerCase(),
         password,
         options: {
           data: {
             full_name: cleanName,
-            display_name: cleanName,
+            ...(surname ? { surname: surname.trim() } : {}),
+            ...(firstName ? { first_name: firstName.trim() } : {}),
+            display_name: displayName,
             phone: cleanPhone,
           },
         },

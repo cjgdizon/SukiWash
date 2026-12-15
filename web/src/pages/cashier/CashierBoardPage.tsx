@@ -35,6 +35,10 @@ import {
   getManilaDateString,
   requireSupabase,
 } from '@/lib/api';
+import {
+  formatCustomerFullName,
+  validateCustomerNameParts,
+} from '@/lib/customer-name';
 import { formatRpcError } from '@/lib/errors';
 import { formatDuration, formatManilaShortDate, formatManilaTime, formatPhp } from '@/lib/format';
 import type {
@@ -103,7 +107,8 @@ export function CashierBoardPage() {
   const [busyAction, setBusyAction] = useState<string | null>(null);
 
   // Walk-in form state
-  const [walkinName, setWalkinName] = useState('');
+  const [walkinFirstName, setWalkinFirstName] = useState('');
+  const [walkinSurname, setWalkinSurname] = useState('');
   const [walkinPhone, setWalkinPhone] = useState('');
   const [walkinPlate, setWalkinPlate] = useState('');
   const [walkinModel, setWalkinModel] = useState('');
@@ -692,7 +697,8 @@ export function CashierBoardPage() {
 
   const handleCreateWalkin = async () => {
     if (
-      !walkinName.trim() ||
+      !walkinFirstName.trim() ||
+      !walkinSurname.trim() ||
       !walkinPlate.trim() ||
       !walkinModel.trim() ||
       !chosenWalkinTypeId ||
@@ -701,11 +707,16 @@ export function CashierBoardPage() {
     ) {
       return;
     }
+    const nameErr = validateCustomerNameParts(walkinSurname, walkinFirstName);
+    if (nameErr) {
+      pushToast({ title: 'Invalid customer name', description: nameErr, tone: 'negative' });
+      return;
+    }
     setBusyAction('walkin');
     try {
       const client = requireSupabase();
       const { data: custRes, error: custErr } = await client.rpc('register_walkin_customer', {
-        p_full_name: walkinName.trim(),
+        p_full_name: formatCustomerFullName(walkinSurname, walkinFirstName),
         p_phone: walkinPhone.trim() || null,
       });
       if (custErr) throw custErr;
@@ -731,7 +742,8 @@ export function CashierBoardPage() {
       if (jobErr) throw jobErr;
 
       setWalkinOpen(false);
-      setWalkinName('');
+      setWalkinFirstName('');
+      setWalkinSurname('');
       setWalkinPhone('');
       setWalkinPlate('');
       setWalkinModel('');
@@ -1800,12 +1812,21 @@ export function CashierBoardPage() {
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label htmlFor="wi-name">Customer name</Label>
+              <Label htmlFor="wi-first-name">First name</Label>
               <Input
-                id="wi-name"
-                value={walkinName}
-                onChange={(e) => setWalkinName(e.target.value)}
-                placeholder="Juan Dela Cruz"
+                id="wi-first-name"
+                value={walkinFirstName}
+                onChange={(e) => setWalkinFirstName(e.target.value)}
+                placeholder="Juan"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="wi-surname">Surname</Label>
+              <Input
+                id="wi-surname"
+                value={walkinSurname}
+                onChange={(e) => setWalkinSurname(e.target.value)}
+                placeholder="Dela Cruz"
               />
             </div>
             <div className="space-y-1">
@@ -1934,7 +1955,8 @@ export function CashierBoardPage() {
               variant="primary"
               disabled={
                 busyAction === 'walkin' ||
-                !walkinName.trim() ||
+                !walkinFirstName.trim() ||
+                !walkinSurname.trim() ||
                 !walkinPlate.trim() ||
                 !walkinModel.trim() ||
                 walkinServiceIds.length === 0 ||

@@ -10,6 +10,10 @@ import { Label } from '@/components/ui/label';
 import { PasswordInput } from '@/components/ui/password-input';
 import { ShimmerButton } from '@/components/ui/shimmer-button';
 import { roleHomePath, useAuth } from '@/lib/auth';
+import {
+  consumePendingBookingRedirect,
+  readPendingBookingRedirect,
+} from '@/lib/booking-intent';
 import { formatRpcError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 
@@ -17,7 +21,9 @@ export function LoginPage() {
   const { signIn } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from;
+  const fromState = (location.state as { from?: string } | null)?.from;
+  const from = fromState || readPendingBookingRedirect() || undefined;
+  const hasPendingBooking = Boolean(from && from.startsWith('/bookings/new'));
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -46,9 +52,15 @@ export function LoginPage() {
       const role = account?.role;
       // Staff always route to their operational screen; customers return to requested page or /bookings
       if (role && role !== 'customer') {
+        consumePendingBookingRedirect();
         navigate(roleHomePath(role), { replace: true });
       } else {
-        navigate(from && from.startsWith('/') ? from : roleHomePath(role), { replace: true });
+        const pendingBooking = consumePendingBookingRedirect();
+        const target =
+          from && from.startsWith('/')
+            ? from
+            : pendingBooking || roleHomePath(role);
+        navigate(target, { replace: true });
       }
     } catch (err) {
       setError(formatRpcError(err, 'Could not sign in. Check your email and password.'));
@@ -82,11 +94,15 @@ export function LoginPage() {
             <h1 className="font-display text-[30px] font-semibold leading-tight tracking-[-0.025em]">
               {resetMode ? 'Reset your password' : 'Sign in to SukiWash'}
             </h1>
-            {resetMode && (
+            {resetMode ? (
               <p className="text-[14px] text-ink-secondary">
                 Enter your account email and we will send a link to create a new password.
               </p>
-            )}
+            ) : hasPendingBooking ? (
+              <p className="text-[14px] text-ink-secondary">
+                Your wash selection is saved. Sign in or create an account to pick your time slot.
+              </p>
+            ) : null}
           </div>
 
           {error && (
@@ -178,7 +194,11 @@ export function LoginPage() {
 
           <div className="border-t border-hairline pt-4 text-[13px] text-ink-secondary">
             New customer?{' '}
-            <Link to="/signup" className="font-medium text-accent hover:underline">
+            <Link
+              to="/signup"
+              state={from ? { from } : undefined}
+              className="font-medium text-accent hover:underline"
+            >
               Create a customer account
             </Link>
           </div>
