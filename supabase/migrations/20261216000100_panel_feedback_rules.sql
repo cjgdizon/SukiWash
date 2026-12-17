@@ -105,7 +105,8 @@ CREATE OR REPLACE FUNCTION public.create_booking(
   p_service_ids uuid[],
   p_starts_at timestamptz,
   p_request_key uuid,
-  p_customer_id uuid DEFAULT NULL
+  p_customer_id uuid DEFAULT NULL,
+  p_preferred_attendant_id uuid DEFAULT NULL
 )
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -137,6 +138,7 @@ DECLARE
   v_notification_id uuid := NULL;
   v_active_count integer;
   v_overlap_count integer;
+  v_pref_att_ok boolean;
 BEGIN
   v_actor := public._require_actor('customer', 'cashier');
   IF p_request_key IS NULL THEN
@@ -194,6 +196,18 @@ BEGIN
     END IF;
   ELSIF p_customer_id IS NOT NULL AND p_customer_id <> v_vehicle.customer_id THEN
     RAISE EXCEPTION 'VEHICLE_CUSTOMER_MISMATCH';
+  END IF;
+
+  IF p_preferred_attendant_id IS NOT NULL THEN
+    SELECT EXISTS (
+      SELECT 1 FROM public.accounts
+      WHERE account_id = p_preferred_attendant_id
+        AND role = 'attendant'
+        AND is_active = true
+    ) INTO v_pref_att_ok;
+    IF NOT v_pref_att_ok THEN
+      RAISE EXCEPTION 'INVALID_ATTENDANT: preferred attendant is not active';
+    END IF;
   END IF;
 
   IF p_starts_at IS NULL OR p_starts_at <= now() THEN
@@ -257,10 +271,10 @@ BEGIN
   v_booking_code := public._generate_booking_code();
 
   INSERT INTO public.bookings (
-    customer_id, vehicle_id, booking_code, status, request_key, version, created_by
+    customer_id, vehicle_id, booking_code, status, request_key, version, created_by, preferred_attendant_id
   )
   VALUES (
-    v_vehicle.customer_id, v_vehicle.vehicle_id, v_booking_code, 'confirmed', p_request_key, 1, v_actor.account_id
+    v_vehicle.customer_id, v_vehicle.vehicle_id, v_booking_code, 'confirmed', p_request_key, 1, v_actor.account_id, p_preferred_attendant_id
   )
   RETURNING * INTO v_booking;
 
@@ -301,7 +315,8 @@ BEGIN
       'starts_at', p_starts_at,
       'ends_at', v_ends_at,
       'total_duration_minutes', v_duration,
-      'total_price', v_price
+      'total_price', v_price,
+      'preferred_attendant_id', p_preferred_attendant_id
     )
   )
   RETURNING event_id INTO v_event_id;
@@ -336,6 +351,9 @@ BEGIN
   );
 END;
 $$;
+
+REVOKE ALL ON FUNCTION public.create_booking(uuid, uuid[], timestamptz, uuid, uuid, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_booking(uuid, uuid[], timestamptz, uuid, uuid, uuid) TO authenticated, service_role;
 
 -- ============================================================================
 -- 3. Staff Schedules table & Owner RPC for the Owner Portal
