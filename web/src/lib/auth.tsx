@@ -218,6 +218,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         },
       });
       if (error) throw error;
+      // Supabase returns an obfuscated user with empty identities[] when the email already exists
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        throw new Error('EMAIL_ALREADY_REGISTERED');
+      }
       if (data.session) {
         setSession(data.session);
         await loadAccountAndCustomer(data.user?.id);

@@ -48,6 +48,7 @@ export function VehiclesPage() {
   const [plate, setPlate] = useState('');
   const [model, setModel] = useState('');
   const [vehicleTypeId, setVehicleTypeId] = useState('');
+  const [plateError, setPlateError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const [deactivating, setDeactivating] = useState<VehicleRow | null>(null);
@@ -72,11 +73,25 @@ export function VehiclesPage() {
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
     if (!selectedTypeId) return;
+    setPlateError(null);
+    const normalizedPlate = plate.trim().toUpperCase();
+    const isLocalDuplicate = vehicles.some(
+      (v) =>
+        v.plate_number.trim().toUpperCase() === normalizedPlate &&
+        v.vehicle_id !== editing?.vehicle_id,
+    );
+    if (isLocalDuplicate) {
+      const msg = 'This plate number is already registered in your account.';
+      setPlateError(msg);
+      pushToast({ title: 'Duplicate plate number', description: msg, tone: 'negative' });
+      return;
+    }
+
     setSaving(true);
     try {
       const client = requireSupabase();
       const { error } = await client.rpc('save_customer_vehicle', {
-        p_plate_number: plate.trim().toUpperCase(),
+        p_plate_number: normalizedPlate,
         p_model: model.trim(),
         p_vehicle_type_id: selectedTypeId,
         p_vehicle_id: editing?.vehicle_id ?? null,
@@ -89,9 +104,13 @@ export function VehiclesPage() {
       });
       resetForm();
     } catch (err) {
+      const msg = formatRpcError(err);
+      if (msg.toLowerCase().includes('plate')) {
+        setPlateError(msg);
+      }
       pushToast({
         title: 'Could not save vehicle',
-        description: formatRpcError(err),
+        description: msg,
         tone: 'negative',
       });
     } finally {
@@ -169,16 +188,31 @@ export function VehiclesPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="veh-plate">Plate number</Label>
+              <Label htmlFor="veh-plate">
+                Plate number <span className="text-negative" aria-hidden="true">*</span>
+              </Label>
               <Input
                 id="veh-plate"
                 required
                 maxLength={20}
                 value={plate}
-                onChange={(e) => setPlate(e.target.value.toUpperCase())}
+                onChange={(e) => {
+                  setPlate(e.target.value.toUpperCase());
+                  if (plateError) setPlateError(null);
+                }}
+                aria-invalid={Boolean(plateError)}
                 placeholder="NBC 4821"
-                className="font-mono uppercase"
+                className={
+                  plateError
+                    ? 'font-mono uppercase border-negative focus:border-negative'
+                    : 'font-mono uppercase'
+                }
               />
+              {plateError && (
+                <p role="alert" className="text-[12px] text-negative">
+                  {plateError}
+                </p>
+              )}
             </div>
 
             <div className="space-y-1.5">

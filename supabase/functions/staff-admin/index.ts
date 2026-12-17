@@ -38,7 +38,11 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
     const action = String(body?.action ?? '');
-    const reason = String(body?.reason ?? '').trim();
+    const rawReason = String(body?.reason ?? '');
+    if (/[\u0000-\u001f\u007f]/.test(rawReason)) {
+      return jsonResponse({ error: 'Audit reason contains invalid control characters.' }, 400);
+    }
+    const reason = rawReason.trim().slice(0, 300);
     if (!reason) {
       return jsonResponse({ error: 'A non-empty audit reason is required.' }, 400);
     }

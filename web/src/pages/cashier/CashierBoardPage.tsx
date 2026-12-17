@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -402,12 +402,77 @@ export function CashierBoardPage() {
     setSupplyDrafts({});
   };
 
+  const activeBayCount = useMemo(
+    () => (catalog?.bays ?? []).filter((b) => b.is_active).length,
+    [catalog],
+  );
+
+  const occupiedBayCount = useMemo(() => {
+    const busyBayIds = new Set<string>();
+    for (const j of board?.jobs ?? []) {
+      if (j.status === 'completed') continue;
+      const alloc =
+        (j.booking_id ? allocByBooking.get(j.booking_id) : undefined) ??
+        allocByWalkin.get(j.job_id);
+      if (alloc?.bay_id) busyBayIds.add(alloc.bay_id);
+    }
+    return busyBayIds.size;
+  }, [board?.jobs, allocByBooking, allocByWalkin]);
+
+  const allBaysOccupied = activeBayCount > 0 && occupiedBayCount >= activeBayCount;
+
+  const prevAllBaysFullRef = useRef(false);
+  useEffect(() => {
+    if (allBaysOccupied && !prevAllBaysFullRef.current) {
+      pushToast({
+        title: `All ${activeBayCount} wash bays are occupied`,
+        description:
+          'Maximum bay capacity reached across online bookings and walk-ins. Wait for an open bay before admitting another vehicle.',
+        tone: 'negative',
+      });
+    }
+    prevAllBaysFullRef.current = allBaysOccupied;
+  }, [activeBayCount, allBaysOccupied, pushToast]);
+
+  // Per-supply usage cap: 1 unit (e.g. 1 towel) covers `cars_per_unit` cars (default 3).
+  // While cars used on the current unit is not more than the limit, disable adding more.
+  const supplyLockMap = useMemo(() => {
+    const map = new Map<string, { locked: boolean; carsUsed: number; limit: number }>();
+    const allJobs = board?.jobs ?? [];
+    const jobArrivalMap = new Map(allJobs.map((j) => [j.job_id, new Date(j.arrived_at).getTime()]));
+    const usageMovs = (board?.stockMovements ?? []).filter((m) => m.kind === 'usage');
+
+    for (const item of board?.stockItems ?? []) {
+      const limit = Math.max(1, Number(item.cars_per_unit ?? 3));
+      const lastUsage = usageMovs.find((m) => m.item_id === item.item_id);
+      if (!lastUsage) {
+        map.set(item.item_id, { locked: false, carsUsed: 0, limit });
+        continue;
+      }
+      const anchorTs =
+        (lastUsage.job_id ? jobArrivalMap.get(lastUsage.job_id) : undefined) ??
+        new Date(lastUsage.created_at).getTime();
+      const carsSinceIssue = allJobs.filter(
+        (j) => new Date(j.arrived_at).getTime() >= anchorTs,
+      ).length;
+      const carsUsed = Math.max(1, carsSinceIssue);
+      map.set(item.item_id, {
+        locked: carsUsed <= limit,
+        carsUsed,
+        limit,
+      });
+    }
+    return map;
+  }, [board?.jobs, board?.stockItems, board?.stockMovements]);
+
   const stepAmountForUnit = (unit: string) => {
     const u = unit.toLowerCase();
     return u === 'pcs' || u === 'pc' || u === 'bottle' ? 1 : 0.1;
   };
 
   const adjustSupplyDraft = (item: StockItemRow, direction: -1 | 1) => {
+    const lock = supplyLockMap.get(item.item_id);
+    if (direction > 0 && lock?.locked) return;
     const step = stepAmountForUnit(item.unit);
     setSupplyDrafts((prev) => {
       const next = Math.max(0, Number(((prev[item.item_id] ?? 0) + direction * step).toFixed(2)));
@@ -946,6 +1011,8 @@ export function CashierBoardPage() {
                     const isLow = Number(item.on_hand) <= Number(item.reorder_level);
                     const qty = supplyDrafts[item.item_id] ?? 0;
                     const step = stepAmountForUnit(item.unit);
+                    const lock = supplyLockMap.get(item.item_id);
+                    const isLocked = Boolean(lock?.locked);
 
                     return (
                       <div
@@ -953,7 +1020,7 @@ export function CashierBoardPage() {
                         className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5"
                       >
                         <div className="min-w-0 space-y-0.5">
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <p className="text-[14px] font-medium text-ink">{item.name}</p>
                             {isLow && (
                               <span className="inline-flex items-center gap-1 rounded-[5px] bg-warning-soft px-1.5 py-0.5 text-[11px] font-medium text-warning">
@@ -961,11 +1028,16 @@ export function CashierBoardPage() {
                                 Low stock
                               </span>
                             )}
+                            {isLocked && lock && (
+                              <span className="inline-flex items-center rounded-[5px] bg-raised px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
+                                In use: {lock.carsUsed}/{lock.limit} cars (unlocks after {lock.limit})
+                              </span>
+                            )}
                           </div>
                           <p className="font-mono text-[12px] text-ink-muted tabular-nums">
                             On hand: {Number(item.on_hand).toFixed(step === 1 ? 0 : 2)} {item.unit} ·
                             Reorder at {Number(item.reorder_level).toFixed(step === 1 ? 0 : 2)}{' '}
-                            {item.unit}
+                            {item.unit} · 1 unit / {lock?.limit ?? item.cars_per_unit ?? 3} cars
                           </p>
                         </div>
 
@@ -984,10 +1056,15 @@ export function CashierBoardPage() {
                           </span>
                           <button
                             type="button"
-                            disabled={!activeSuppliesJobId}
+                            disabled={!activeSuppliesJobId || isLocked}
+                            title={
+                              isLocked && lock
+                                ? `Locked until more than ${lock.limit} cars have used the active unit (${lock.carsUsed}/${lock.limit})`
+                                : undefined
+                            }
                             onClick={() => adjustSupplyDraft(item, 1)}
                             aria-label={`Increase ${item.name}`}
-                            className="flex size-8 items-center justify-center rounded-[7px] border border-hairline bg-page hover:bg-raised disabled:opacity-40 cursor-pointer"
+                            className="flex size-8 items-center justify-center rounded-[7px] border border-hairline bg-page hover:bg-raised disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                           >
                             <Plus className="size-3.5 stroke-[1.5]" />
                           </button>
@@ -1038,7 +1115,34 @@ export function CashierBoardPage() {
         </main>
       ) : (
         /* MAIN CASHIER TODAY BOARD */
-        <main className="mx-auto max-w-[1520px] px-4 py-6 sm:px-6">
+        <main className="mx-auto max-w-[1520px] px-4 py-6 sm:px-6 space-y-4">
+          {/* Live bay occupancy + Online/Manual schedule sync bar */}
+          <div
+            role={allBaysOccupied ? 'alert' : 'status'}
+            className={cn(
+              'flex flex-wrap items-center justify-between gap-3 rounded-[16px] border px-4 py-3 text-[13.5px]',
+              allBaysOccupied
+                ? 'border-negative/35 bg-negative-soft text-negative'
+                : 'border-hairline bg-surface text-ink-secondary',
+            )}
+          >
+            <div className="flex items-center gap-2.5">
+              {allBaysOccupied ? (
+                <AlertTriangle className="size-4 shrink-0" />
+              ) : (
+                <span className="size-2 rounded-full bg-positive shrink-0" />
+              )}
+              <span className={allBaysOccupied ? 'font-medium text-ink' : 'text-ink'}>
+                {allBaysOccupied
+                  ? `All ${activeBayCount} wash bays are currently occupied (maximum capacity reached)`
+                  : `Live bay status: ${occupiedBayCount} of ${activeBayCount || 4} bays occupied`}
+              </span>
+            </div>
+            <span className="text-[12px] text-ink-muted">
+              Online reservations and manual walk-ins share one live bay schedule (no double-booking)
+            </span>
+          </div>
+
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
             {/* Left: Spacious pipeline filter + wide visit sections */}
             <div className="lg:col-span-8 space-y-6">
@@ -1579,6 +1683,8 @@ export function CashierBoardPage() {
                               {(board?.stockItems ?? []).map((item) => {
                                 const qty = supplyDrafts[item.item_id] ?? 0;
                                 const step = stepAmountForUnit(item.unit);
+                                const lock = supplyLockMap.get(item.item_id);
+                                const isLocked = Boolean(lock?.locked);
                                 return (
                                   <div
                                     key={item.item_id}
@@ -1589,14 +1695,17 @@ export function CashierBoardPage() {
                                         {item.name}
                                       </p>
                                       <p className="text-[11px] font-mono text-ink-muted tabular-nums">
-                                        {Number(item.on_hand).toFixed(step === 1 ? 0 : 2)} {item.unit} left
+                                        {isLocked && lock
+                                          ? `In use (${lock.carsUsed}/${lock.limit} cars · unlocks after ${lock.limit})`
+                                          : `${Number(item.on_hand).toFixed(step === 1 ? 0 : 2)} ${item.unit} left`}
                                       </p>
                                     </div>
                                     <div className="flex items-center gap-1.5 shrink-0">
                                       <button
                                         type="button"
+                                        disabled={qty <= 0}
                                         onClick={() => adjustSupplyDraft(item, -1)}
-                                        className="flex size-7 items-center justify-center rounded-[6px] border border-hairline bg-surface hover:bg-raised cursor-pointer"
+                                        className="flex size-7 items-center justify-center rounded-[6px] border border-hairline bg-surface hover:bg-raised disabled:opacity-40 cursor-pointer"
                                         aria-label={`Decrease ${item.name}`}
                                       >
                                         <Minus className="size-3.5 stroke-[1.5]" />
@@ -1606,8 +1715,14 @@ export function CashierBoardPage() {
                                       </span>
                                       <button
                                         type="button"
+                                        disabled={isLocked}
+                                        title={
+                                          isLocked && lock
+                                            ? `Disabled until more than ${lock.limit} cars have used the active unit`
+                                            : undefined
+                                        }
                                         onClick={() => adjustSupplyDraft(item, 1)}
-                                        className="flex size-7 items-center justify-center rounded-[6px] border border-hairline bg-surface hover:bg-raised cursor-pointer"
+                                        className="flex size-7 items-center justify-center rounded-[6px] border border-hairline bg-surface hover:bg-raised disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                                         aria-label={`Increase ${item.name}`}
                                       >
                                         <Plus className="size-3.5 stroke-[1.5]" />

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -6,7 +6,7 @@ import {
   Check,
   Clock,
   MapPin,
-  Star,
+  X,
 } from 'lucide-react';
 import { PublicShell } from '@/components/suki/public-shell';
 import { SocialIcons } from '@/components/suki/social-icons';
@@ -73,52 +73,80 @@ const PACKAGE_FALLBACK_IMAGES = [
   },
 ] as const;
 
-const GALLERY_ITEMS = [
-  {
-    src: '/images/hero-wash-bay.jpg',
-    title: 'Covered wash bays',
-    caption: 'Shaded, well-lit bays with dedicated pressure washers and clean water drainage.',
-  },
-  {
-    src: '/images/pkg-basic-wash.jpg',
-    title: 'pH-neutral snow foam',
-    caption: 'Thick pre-wash foam lifts road dust safely before any mitt touches your paint.',
-  },
-  {
-    src: '/images/pkg-full-vacuum.jpg',
-    title: 'Detailed cabin care',
-    caption: 'Deep carpet vacuuming, crevice brushing, and non-greasy dashboard wipe-down.',
-  },
-  {
-    src: '/images/pkg-premium-wax.jpg',
-    title: 'Hand-applied carnauba wax',
-    caption: 'Warm gloss and water beading finished with fresh microfiber buffing towels.',
-  },
-] as const;
+interface CustomerBlogPost {
+  slug: string;
+  title: string;
+  excerpt: string;
+  serviceHighlight: string;
+  customerName: string;
+  vehicle: string;
+  readTime: string;
+  dateLabel: string;
+  image: string;
+  imageAlt: string;
+  body: string[];
+  takeaway: string;
+}
 
-const CUSTOMER_REVIEWS = [
+const CUSTOMER_BLOG_POSTS: CustomerBlogPost[] = [
   {
-    name: 'Marco R.',
+    slug: 'morning-commute-full-wash-vacuum',
+    title: 'Before the 9 AM Makati rush: keeping a daily Vios cabin spotless',
+    excerpt:
+      'How Marco fits a Full Wash & Vacuum into his weekday morning commute without waiting in line or guessing when his keys are ready.',
+    serviceHighlight: 'Full Wash & Vacuum',
+    customerName: 'Marco R.',
     vehicle: 'Toyota Vios · Sedan',
-    service: 'Full Wash & Vacuum',
-    quote:
-      'Booked a 9:30 AM slot before office hours and pulled straight into Bay 1. The live timer on my phone matched pickup time down to the minute.',
+    readTime: '3 min read',
+    dateLabel: 'Makati Regular',
+    image: '/images/blog-commute-vios.jpg',
+    imageAlt: 'Freshly cleaned silver sedan with open door showing spotless vacuumed cabin inside a Makati wash bay',
+    body: [
+      'Driving between Ayala Avenue and Sta. Cruz every weekday means dust settles on the dashboard and floor mats faster than expected. Marco used to skip weekday washes because sitting in a crowded queue meant being late for his first meeting.',
+      'Now he books a 7:30 AM slot on SukiWash the night before and pulls straight into his assigned bay. While the crew pre-rinses the exterior, applies pH-neutral snow foam, and deep-vacuums the carpets and seat crevices, he checks the live wash progress from his phone.',
+      'Forty-five minutes later, his notification pings that the keys are at the counter. The cabin smells clean without greasy dashboard sprays, and settling via QR Ph takes seconds before he heads to the office.',
+    ],
+    takeaway: 'Best for daily city commuters who want both a thorough exterior wash and a dust-free cabin on a predictable schedule.',
   },
   {
-    name: 'Clarisse D.',
+    slug: 'rainy-season-carnauba-wax-protection',
+    title: 'Rainy season on Chino Roces: why Clarisse switched to hand-applied carnauba wax',
+    excerpt:
+      'After dealing with water spots and dull paint on her SUV, a monthly Premium Wax & Polish routine made weekday rain far easier to rinse off.',
+    serviceHighlight: 'Premium Wax & Polish',
+    customerName: 'Clarisse D.',
     vehicle: 'Honda CR-V · SUV',
-    service: 'Premium Wax & Polish',
-    quote:
-      'Zero swirl marks and they actually use separate brushes for the rims. Paying via QR Ph at the counter took ten seconds.',
+    readTime: '4 min read',
+    dateLabel: 'SUV Owner',
+    image: '/images/blog-rainy-carnauba.jpg',
+    imageAlt: 'Tight hydrophobic water beads resting on a dark SUV hood freshly coated with hand-applied carnauba wax',
+    body: [
+      'Parking outdoors during Manila downpours leaves stubborn water marks and road film along the doors and tailgate. Clarisse noticed her dark CR-V paint losing its gloss after only a few months of quick drive-through rinses.',
+      'She booked the Premium Wax & Polish package at SukiWash. Our attendants started with a thick snow foam pre-wash and separate wheel brushes so brake dust never touched the body panels, followed by a hand-applied coat of carnauba wax buffed out with fresh microfiber towels.',
+      'Now rainwater beads straight off the hood and windshield during her drive home, and her regular maintenance washes take half the effort to keep the finish clear and swirl-free.',
+    ],
+    takeaway: 'Ideal once a month for dark-colored cars and SUVs exposed to sun, rain, and city traffic grime.',
   },
   {
-    name: 'Paolo G.',
+    slug: 'weekend-road-trip-exterior-underchassis',
+    title: 'After a Cavite weekend trip: clearing mud and road grit from a family van',
+    excerpt:
+      'Paolo brings his Toyota HiAce straight in after out-of-town drives for a Basic Exterior Wash paired with an Underchassis Rinse.',
+    serviceHighlight: 'Exterior + Underchassis',
+    customerName: 'Paolo G.',
     vehicle: 'Toyota HiAce · Van/Pickup',
-    service: 'Exterior + Underchassis',
-    quote:
-      'Clean waiting area, transparent pricing for vans, and SMS alert the moment keys are ready at the counter. Worth the drive from Chino Roces.',
+    readTime: '3 min read',
+    dateLabel: 'Family Driver',
+    image: '/images/blog-roadtrip-van.jpg',
+    imageAlt: 'Wash attendant rinsing the wheel well and underchassis of a white commuter van in a Makati wash bay',
+    body: [
+      'Family road trips south leave mud packed inside wheel wells and fine grit underneath the chassis. Paolo wanted a shop with clear van pricing and bays spacious enough to wash underneath properly without rushing.',
+      'By pairing our Basic Exterior Wash with the Underchassis Rinse add-on, the crew blasts away trapped mud from the wheel arches and suspension before foaming and hand-drying the full body.',
+      'Because every package and add-on price is listed upfront by vehicle size, Paolo always knows the exact total and bay time before he even leaves home.',
+    ],
+    takeaway: 'Recommended after highway trips, flooded streets, or dusty provincial roads to protect underbody components.',
   },
-] as const;
+];
 
 function getPackageImage(serviceName: string, index: number) {
   const lower = serviceName.toLowerCase();
@@ -135,6 +163,16 @@ export function HomePage() {
     [catalog],
   );
   const [selectedTypeId, setSelectedTypeId] = useState<string>('');
+  const [activePost, setActivePost] = useState<CustomerBlogPost | null>(null);
+
+  useEffect(() => {
+    if (!activePost) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActivePost(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activePost]);
 
   const currentTypeId = selectedTypeId || activeTypes[0]?.vehicle_type_id || '';
   const currentType = activeTypes.find((vt) => vt.vehicle_type_id === currentTypeId);
@@ -698,98 +736,181 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Shop Gallery & Customer Reviews */}
-      <section id="gallery" className="scroll-mt-20 border-t border-hairline bg-page">
-        <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-8 sm:py-16 space-y-12">
-          <div className="space-y-5">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-              <div className="space-y-1.5">
-                <p className="font-mono text-[12px] uppercase tracking-[0.14em] text-accent">
-                  Inside the bays
-                </p>
-                <h2 className="font-display text-[26px] sm:text-[34px] font-semibold leading-[1.12] tracking-[-0.025em] text-ink">
-                  Careful work you can see
-                </h2>
-              </div>
-              <p className="text-[14px] text-ink-secondary max-w-[44ch]">
-                Dedicated wash bays, separate wheel tools, and fresh microfiber towels on every car.
+      {/* Customer Service Highlight Blogs */}
+      <section id="stories" className="scroll-mt-20 border-t border-hairline bg-page">
+        <div className="mx-auto max-w-[1440px] px-4 py-14 sm:px-8 sm:py-20 space-y-8">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className="max-w-[58ch] space-y-2">
+              <h2 className="font-display text-[26px] sm:text-[36px] font-semibold leading-[1.12] tracking-[-0.025em] text-ink text-balance">
+                Customer stories from our bays
+              </h2>
+              <p className="text-[14.5px] sm:text-[15.5px] text-ink-secondary">
+                Real ways Makati drivers use our wash packages and add-ons to keep daily commuters
+                and family cars clean.
               </p>
             </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {GALLERY_ITEMS.map((item) => (
-                <figure
-                  key={item.title}
-                  className="group overflow-hidden rounded-[20px] border border-hairline bg-surface shadow-[var(--shadow-sm)]"
-                >
-                  <div className="aspect-[4/3] overflow-hidden bg-raised">
-                    <img
-                      src={item.src}
-                      alt={item.title}
-                      loading="lazy"
-                      className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                  </div>
-                  <figcaption className="p-4 space-y-1">
-                    <p className="text-[15px] font-semibold text-ink">{item.title}</p>
-                    <p className="text-[13px] leading-relaxed text-ink-secondary">{item.caption}</p>
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
+            <Link
+              to="/catalog"
+              className="inline-flex items-center gap-1.5 text-[14px] font-medium text-accent hover:underline underline-offset-4 shrink-0"
+            >
+              Explore all services
+              <ArrowRight className="size-4" />
+            </Link>
           </div>
 
-          <div id="reviews" className="scroll-mt-20 space-y-5 pt-2">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-              <div className="space-y-1.5">
-                <p className="font-mono text-[12px] uppercase tracking-[0.14em] text-accent">
-                  Regulars in Makati
-                </p>
-                <h2 className="font-display text-[26px] sm:text-[34px] font-semibold leading-[1.12] tracking-[-0.025em] text-ink">
-                  Trusted by daily drivers
-                </h2>
-              </div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface px-3.5 py-1.5 text-[13px] font-medium text-ink">
-                <span className="inline-flex items-center gap-0.5 text-amber-400" aria-hidden="true">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <Star key={star} className="size-3.5 fill-current" />
-                  ))}
-                </span>
-                <span>4.9 / 5 average wash rating</span>
-              </div>
-            </div>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+            {CUSTOMER_BLOG_POSTS.map((post, idx) => (
+              <BlurFade key={post.slug} delay={0.05 * idx} className="h-full">
+                <MagicCard className="group h-full">
+                  <article className="flex h-full flex-col">
+                    <button
+                      type="button"
+                      onClick={() => setActivePost(post)}
+                      className="block w-full overflow-hidden bg-deep text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset"
+                    >
+                      <div className="aspect-[16/10] w-full overflow-hidden">
+                        <img
+                          src={post.image}
+                          alt={post.imageAlt}
+                          loading="lazy"
+                          width={800}
+                          height={500}
+                          className="size-full object-cover object-center transition-transform duration-500 ease-[var(--ease-suki)] group-hover:scale-[1.04]"
+                        />
+                      </div>
+                    </button>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              {CUSTOMER_REVIEWS.map((review) => (
-                <article
-                  key={review.name}
-                  className="rounded-[20px] border border-hairline bg-surface p-5 sm:p-6 shadow-[var(--shadow-sm)] flex flex-col justify-between gap-4"
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-0.5 text-amber-400" aria-label="5 out of 5 stars">
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <Star key={star} className="size-3.5 fill-current" />
-                      ))}
+                    <div className="flex flex-1 flex-col justify-between p-5 sm:p-6 gap-5">
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between gap-2 text-[12.5px]">
+                          <span className="font-medium text-accent">{post.serviceHighlight}</span>
+                          <span className="text-ink-muted shrink-0">{post.readTime}</span>
+                        </div>
+
+                        <h3 className="font-display text-[19px] font-semibold leading-[1.26] tracking-[-0.015em] text-ink">
+                          <button
+                            type="button"
+                            onClick={() => setActivePost(post)}
+                            className="text-left hover:text-accent transition-colors cursor-pointer"
+                          >
+                            {post.title}
+                          </button>
+                        </h3>
+
+                        <p className="text-[14px] leading-[1.58] text-ink-secondary">
+                          {post.excerpt}
+                        </p>
+                      </div>
+
+                      <div className="pt-3.5 border-t border-hairline flex items-center justify-between gap-3">
+                        <p className="text-[12.5px] text-ink-muted truncate">
+                          <span className="font-medium text-ink">{post.customerName}</span>
+                          {' · '}
+                          {post.vehicle}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setActivePost(post)}
+                          className="inline-flex shrink-0 items-center gap-1 text-[13px] font-medium text-accent hover:underline underline-offset-4 cursor-pointer"
+                        >
+                          Read
+                          <ArrowRight className="size-3.5" />
+                        </button>
+                      </div>
                     </div>
-                    <p className="text-[14.5px] leading-relaxed text-ink-secondary">
-                      &ldquo;{review.quote}&rdquo;
-                    </p>
-                  </div>
-                  <div className="border-t border-hairline pt-3 flex items-center justify-between gap-2 text-[13px]">
-                    <div>
-                      <p className="font-semibold text-ink">{review.name}</p>
-                      <p className="text-[12px] text-ink-muted">{review.vehicle}</p>
-                    </div>
-                    <span className="shrink-0 whitespace-nowrap rounded-full bg-raised px-2.5 py-1 font-mono text-[11px] text-ink-secondary">
-                      {review.service}
-                    </span>
-                  </div>
-                </article>
-              ))}
-            </div>
+                  </article>
+                </MagicCard>
+              </BlurFade>
+            ))}
           </div>
         </div>
       </section>
+
+      {activePost && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="blog-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+          onClick={() => setActivePost(null)}
+        >
+          <div
+            className="relative max-h-[88dvh] w-full max-w-[680px] overflow-y-auto rounded-[24px] border border-border-strong bg-surface shadow-[var(--shadow-ticket)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="relative aspect-[16/9] w-full overflow-hidden bg-deep">
+              <img
+                src={activePost.image}
+                alt={activePost.imageAlt}
+                className="size-full object-cover object-center"
+              />
+              <button
+                type="button"
+                onClick={() => setActivePost(null)}
+                aria-label="Close story"
+                className="absolute right-4 top-4 inline-flex size-9 items-center justify-center rounded-full border border-white/15 bg-deep/85 text-ink hover:bg-raised transition-colors cursor-pointer"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <div className="p-6 sm:p-8 space-y-5">
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px]">
+                  <span className="font-medium text-accent">{activePost.serviceHighlight}</span>
+                  <span aria-hidden="true" className="text-ink-muted">·</span>
+                  <span className="text-ink-muted">
+                    {activePost.customerName} ({activePost.vehicle})
+                  </span>
+                  <span aria-hidden="true" className="text-ink-muted">·</span>
+                  <span className="text-ink-muted">{activePost.readTime}</span>
+                </div>
+                <h3
+                  id="blog-modal-title"
+                  className="font-display text-[24px] sm:text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink text-balance"
+                >
+                  {activePost.title}
+                </h3>
+              </div>
+
+              <div className="space-y-3.5 text-[15px] leading-[1.68] text-ink-secondary">
+                {activePost.body.map((paragraph) => (
+                  <p key={paragraph}>{paragraph}</p>
+                ))}
+              </div>
+
+              <div className="rounded-[16px] border border-hairline bg-page p-4 space-y-1">
+                <p className="text-[12.5px] font-medium text-accent">
+                  Featured service: {activePost.serviceHighlight}
+                </p>
+                <p className="text-[13.5px] leading-relaxed text-ink-secondary">
+                  {activePost.takeaway}
+                </p>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-2 border-t border-hairline">
+                <Link
+                  to="/catalog"
+                  onClick={() => setActivePost(null)}
+                  className="inline-flex h-11 items-center justify-center rounded-full border border-hairline bg-page px-5 text-[14px] font-medium text-ink hover:bg-raised transition-colors"
+                >
+                  Compare packages
+                </Link>
+                <Link
+                  to="/bookings/new"
+                  onClick={() => setActivePost(null)}
+                  className="w-full sm:w-auto"
+                >
+                  <ShimmerButton className="h-11 w-full sm:w-auto px-5 text-[14px]">
+                    Book this service
+                    <ArrowRight />
+                  </ShimmerButton>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* About Us & Branch Location */}
       <section id="about" className="scroll-mt-20 border-t border-hairline bg-page">

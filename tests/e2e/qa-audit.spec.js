@@ -32,8 +32,8 @@ async function loginViaUi(page, email, password) {
   await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 20_000 });
 }
 
-test.describe('Public storefront, gallery, reviews, about us & responsiveness', () => {
-  test('home, catalog, login, signup render cleanly on desktop and mobile with gallery & reviews', async ({
+test.describe('Public storefront, customer stories, about us & responsiveness', () => {
+  test('home, catalog, login, signup render cleanly on desktop and mobile with customer stories', async ({
     page,
   }) => {
     const errors = attachErrorCollectors(page);
@@ -41,11 +41,10 @@ test.describe('Public storefront, gallery, reviews, about us & responsiveness', 
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
     await page.waitForLoadState('networkidle');
-    await expect(page.locator('#gallery')).toBeVisible();
-    await expect(page.locator('#reviews')).toBeVisible();
+    await expect(page.locator('#stories')).toBeVisible();
     await expect(page.locator('#about')).toBeVisible();
 
-    // Ensure gallery images load cleanly
+    // Ensure images load cleanly
     const brokenImages = await page.evaluate(() =>
       Array.from(document.querySelectorAll('img'))
         .filter((img) => img.complete && img.naturalWidth === 0)

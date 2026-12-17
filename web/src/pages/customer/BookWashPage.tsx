@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Calendar, Check, Clock, Loader2, Plus } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Calendar, Check, Clock, Loader2, Plus } from 'lucide-react';
 import { CarModelDatalist } from '@/components/suki/car-model-datalist';
 import { PlateBadge } from '@/components/suki/plate-badge';
 import { PublicShell } from '@/components/suki/public-shell';
@@ -17,6 +17,7 @@ import { Label } from '@/components/ui/label';
 import { ShimmerButton } from '@/components/ui/shimmer-button';
 import { useToast } from '@/components/ui/toast';
 import { useCatalog } from '@/hooks/use-catalog';
+import { useRealtimeSync } from '@/hooks/use-realtime-sync';
 import {
   dispatchNotificationEvent,
   getManilaDateString,
@@ -171,9 +172,13 @@ export function BookWashPage() {
     [],
   );
 
+  // Live sync available slots when bays fill up or open in real time
+  useRealtimeSync('book-wash-slots-realtime', [['available-slots']], Boolean(user));
+
   const { data: slots = [], isLoading: loadingSlots } = useQuery({
     queryKey: ['available-slots', selectedDate, vehicleTypeId, selectedServiceIds.join(',')],
     enabled: Boolean(selectedDate && vehicleTypeId && selectedServiceIds.length > 0),
+    refetchInterval: 15_000,
     queryFn: async () => {
       const client = requireSupabase();
       const { data, error } = await client.rpc('get_available_slots', {
@@ -186,6 +191,20 @@ export function BookWashPage() {
       return (data ?? []) as AvailableSlot[];
     },
   });
+
+  // Notify live when maximum bays are occupied and no slots remain for the selected date
+  const prevSlotsCountRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (loadingSlots || !selectedDate || !vehicleTypeId) return;
+    if (prevSlotsCountRef.current !== null && prevSlotsCountRef.current > 0 && slots.length === 0) {
+      pushToast({
+        title: 'All wash bays are now full',
+        description: 'Maximum bay capacity was just reached for this date. Pick another day.',
+        tone: 'negative',
+      });
+    }
+    prevSlotsCountRef.current = slots.length;
+  }, [loadingSlots, pushToast, selectedDate, slots.length, vehicleTypeId]);
 
   const activeSlot = slots.find((s) => s.starts_at === selectedSlotStart) ?? null;
 
@@ -568,8 +587,13 @@ export function BookWashPage() {
             {/* 4. Date and bay slot */}
             {activeVehicle && activePackage && (
               <section className="space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-display text-[20px] font-medium text-ink">Date and time</h2>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="space-y-0.5">
+                    <h2 className="font-display text-[20px] font-medium text-ink">Date and time</h2>
+                    <p className="text-[12.5px] text-ink-muted">
+                      Each plate number can book once per day. Slots update live as bays fill up.
+                    </p>
+                  </div>
                   <span className="inline-flex items-center gap-1 text-[12px] text-ink-muted">
                     <Clock className="size-3.5 stroke-[1.5]" />
                     Asia/Manila time
@@ -606,8 +630,17 @@ export function BookWashPage() {
                     <span>Checking open bay slots</span>
                   </div>
                 ) : slots.length === 0 ? (
-                  <div className="rounded-[12px] border border-hairline bg-surface p-5 text-[14px] text-ink-secondary">
-                    No open slots left for this date and package duration. Try another day.
+                  <div
+                    role="status"
+                    className="flex items-start gap-3 rounded-[14px] border border-warning/35 bg-warning-soft p-4 text-[14px] text-warning"
+                  >
+                    <AlertTriangle className="size-4 shrink-0 mt-0.5" />
+                    <div className="space-y-0.5">
+                      <p className="font-medium text-ink">All wash bays are currently occupied</p>
+                      <p className="text-[13px] text-ink-secondary">
+                        Maximum bay capacity is full for this date and package duration. Pick another day above to reserve an open bay.
+                      </p>
+                    </div>
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">

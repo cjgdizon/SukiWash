@@ -27,21 +27,71 @@ export function SignupPage() {
     (location.state as { from?: string } | null)?.from ||
     readPendingBookingRedirect() ||
     undefined;
-  const hasPendingBooking = Boolean(from && from.startsWith('/bookings/new'));
 
   const [surname, setSurname] = useState('');
   const [firstName, setFirstName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [captchaResetKey, setCaptchaResetKey] = useState(0);
 
+  const markTouched = (field: string) =>
+    setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
+
+  const getPhoneMistake = (raw: string): string | null => {
+    const cleaned = raw.replace(/[\s\-()]/g, '');
+    if (!cleaned) return 'Mobile number is required.';
+    if (cleaned.startsWith('+63') || cleaned.startsWith('63')) {
+      const digits = cleaned.replace(/^\+/, '');
+      if (!digits.startsWith('639')) {
+        return 'Philippine mobile numbers must start with +639 or 09.';
+      }
+      if (digits.length < 12) {
+        return `Not a full mobile number yet (${digits.length}/12 digits with 63). Enter a full number like +639175550142.`;
+      }
+      if (digits.length > 12 || !/^639\d{9}$/.test(digits)) {
+        return 'Enter a valid 12-digit +639 mobile number (e.g. +639175550142).';
+      }
+      return null;
+    }
+    if (!cleaned.startsWith('09')) {
+      return 'Philippine mobile numbers must start with 09 (e.g. 09175550142).';
+    }
+    if (cleaned.length < 11) {
+      return `Not a full mobile number yet (${cleaned.length}/11 digits). Enter all 11 digits starting with 09.`;
+    }
+    if (cleaned.length > 11 || !/^09\d{9}$/.test(cleaned)) {
+      return 'Mobile number must be exactly 11 digits (e.g. 09175550142).';
+    }
+    return null;
+  };
+
+  const getPasswordMistake = (raw: string): string | null => {
+    if (!raw) return 'Password is required.';
+    if (raw.length < 8) return `Password is too short (${raw.length}/8 characters minimum).`;
+    if (!/[a-zA-Z]/.test(raw) || !/\d/.test(raw)) {
+      return 'Password must include both letters and numbers.';
+    }
+    return null;
+  };
+
+  const surnameMistake = touched.surname ? validateNamePart(surname, 'Surname') : null;
+  const firstNameMistake = touched.firstName ? validateNamePart(firstName, 'First name') : null;
+  const phoneMistake = touched.phone ? getPhoneMistake(phone) : null;
+  const emailSyntaxCheck = validateRealEmail(email);
+  const emailMistake = touched.email && !emailSyntaxCheck.ok ? emailSyntaxCheck.error : null;
+  const passwordMistake = touched.password ? getPasswordMistake(password) : null;
+  const cleanedPhoneDigits = phone.replace(/[\s\-()]/g, '');
+  const phoneMaxLen = cleanedPhoneDigits.startsWith('+') ? 13 : cleanedPhoneDigits.startsWith('63') ? 12 : 11;
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    setTouched({ surname: true, firstName: true, phone: true, email: true, password: true });
 
     const surnameErr = validateNamePart(surname, 'Surname');
     if (surnameErr) {
@@ -54,11 +104,12 @@ export function SignupPage() {
       return;
     }
 
-    const cleanedPhone = phone.replace(/[\s\-()]/g, '');
-    if (!/^(09\d{9}|\+?639\d{9})$/.test(cleanedPhone)) {
-      setError('Enter a valid Philippine mobile number (for example 0917 555 0142) for SMS updates.');
+    const phoneErr = getPhoneMistake(phone);
+    if (phoneErr) {
+      setError(phoneErr);
       return;
     }
+    const cleanedPhone = phone.replace(/[\s\-()]/g, '');
 
     const emailSyntax = validateRealEmail(email);
     if (!emailSyntax.ok) {
@@ -66,8 +117,9 @@ export function SignupPage() {
       return;
     }
 
-    if (password.length < 8 || !/[a-zA-Z]/.test(password) || !/\d/.test(password)) {
-      setError('Password must be at least 8 characters and include both letters and numbers.');
+    const pwErr = getPasswordMistake(password);
+    if (pwErr) {
+      setError(pwErr);
       return;
     }
     if (isTurnstileConfigured && !captchaToken) {
@@ -130,10 +182,8 @@ export function SignupPage() {
             <h1 className="font-display text-[30px] font-semibold leading-tight tracking-[-0.025em]">
               Create your customer account
             </h1>
-            <p className="text-[14px] text-ink-secondary">
-              {hasPendingBooking
-                ? 'Your wash selection is saved. Create your account to pick your time slot and receive booking updates by SMS and email.'
-                : 'Add your mobile number so booking confirmations and ready-for-pickup alerts reach you by SMS and email.'}
+            <p className="text-[12px] text-ink-muted">
+              Fields marked with <span className="font-semibold text-negative">*</span> are required.
             </p>
           </div>
 
@@ -146,10 +196,12 @@ export function SignupPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="signup-surname">Surname</Label>
+                <Label htmlFor="signup-surname">
+                  Surname <span className="text-negative" aria-hidden="true">*</span>
+                </Label>
                 <Input
                   id="signup-surname"
                   required
@@ -157,11 +209,21 @@ export function SignupPage() {
                   autoComplete="family-name"
                   value={surname}
                   onChange={(e) => setSurname(e.target.value)}
+                  onBlur={() => markTouched('surname')}
+                  aria-invalid={Boolean(surnameMistake)}
+                  className={surnameMistake ? 'border-negative focus:border-negative' : undefined}
                   placeholder="Santos"
                 />
+                {surnameMistake && (
+                  <p role="alert" className="text-[12px] text-negative">
+                    {surnameMistake}
+                  </p>
+                )}
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="signup-firstname">First name</Label>
+                <Label htmlFor="signup-firstname">
+                  First name <span className="text-negative" aria-hidden="true">*</span>
+                </Label>
                 <Input
                   id="signup-firstname"
                   required
@@ -169,49 +231,100 @@ export function SignupPage() {
                   autoComplete="given-name"
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
+                  onBlur={() => markTouched('firstName')}
+                  aria-invalid={Boolean(firstNameMistake)}
+                  className={firstNameMistake ? 'border-negative focus:border-negative' : undefined}
                   placeholder="Maria"
                 />
+                {firstNameMistake && (
+                  <p role="alert" className="text-[12px] text-negative">
+                    {firstNameMistake}
+                  </p>
+                )}
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="signup-phone">Philippine mobile number</Label>
+              <Label htmlFor="signup-phone">
+                Philippine mobile number <span className="text-negative" aria-hidden="true">*</span>
+              </Label>
               <Input
                 id="signup-phone"
                 type="tel"
+                inputMode="tel"
                 required
+                maxLength={phoneMaxLen}
                 autoComplete="tel"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="0917 555 0142"
-                className="font-mono"
+                onChange={(e) => {
+                  const sanitized = e.target.value.replace(/[^\d+]/g, '');
+                  const normalized = sanitized.startsWith('+')
+                    ? '+' + sanitized.slice(1).replace(/\+/g, '')
+                    : sanitized.replace(/\+/g, '');
+                  setPhone(normalized);
+                }}
+                onBlur={() => markTouched('phone')}
+                aria-invalid={Boolean(phoneMistake)}
+                placeholder="09175550142"
+                className={
+                  phoneMistake
+                    ? 'font-mono border-negative focus:border-negative'
+                    : 'font-mono'
+                }
               />
+              {phoneMistake && (
+                <p role="alert" className="text-[12px] text-negative">
+                  {phoneMistake}
+                </p>
+              )}
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="signup-email">Email address</Label>
+              <Label htmlFor="signup-email">
+                Email address <span className="text-negative" aria-hidden="true">*</span>
+              </Label>
               <Input
                 id="signup-email"
                 type="email"
                 required
+                maxLength={100}
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                onBlur={() => markTouched('email')}
+                aria-invalid={Boolean(emailMistake)}
+                className={emailMistake ? 'border-negative focus:border-negative' : undefined}
                 placeholder="maria.santos@gmail.com"
               />
+              {emailMistake && (
+                <p role="alert" className="text-[12px] text-negative">
+                  {emailMistake}
+                </p>
+              )}
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="signup-password">Password</Label>
+              <Label htmlFor="signup-password">
+                Password <span className="text-negative" aria-hidden="true">*</span>
+              </Label>
               <PasswordInput
                 id="signup-password"
                 required
                 minLength={8}
+                maxLength={72}
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 8 characters"
+                onBlur={() => markTouched('password')}
+                aria-invalid={Boolean(passwordMistake)}
+                className={passwordMistake ? 'border-negative focus:border-negative' : undefined}
+                placeholder="At least 8 characters (letters + numbers)"
               />
+              {passwordMistake && (
+                <p role="alert" className="text-[12px] text-negative">
+                  {passwordMistake}
+                </p>
+              )}
             </div>
 
             <TurnstileWidget onTokenChange={setCaptchaToken} resetKey={captchaResetKey} />
