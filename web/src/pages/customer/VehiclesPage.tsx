@@ -75,15 +75,16 @@ export function VehiclesPage() {
     if (!selectedTypeId) return;
     setPlateError(null);
     const normalizedPlate = plate.trim().toUpperCase();
+    const plateKey = normalizedPlate.replace(/[^A-Z0-9]/g, '');
     const isLocalDuplicate = vehicles.some(
       (v) =>
-        v.plate_number.trim().toUpperCase() === normalizedPlate &&
+        v.plate_number.toUpperCase().replace(/[^A-Z0-9]/g, '') === plateKey &&
         v.vehicle_id !== editing?.vehicle_id,
     );
     if (isLocalDuplicate) {
-      const msg = 'This plate number is already registered in your account.';
+      const msg = 'Plate number is already registered';
       setPlateError(msg);
-      pushToast({ title: 'Duplicate plate number', description: msg, tone: 'negative' });
+      pushToast({ title: msg, tone: 'negative' });
       return;
     }
 
