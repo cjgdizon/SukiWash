@@ -85,6 +85,7 @@ export function BookWashPage() {
   const [quickPlate, setQuickPlate] = useState('');
   const [quickModel, setQuickModel] = useState('');
   const [quickTypeId, setQuickTypeId] = useState(initialVehicleTypeId);
+  const [quickPlateError, setQuickPlateError] = useState<string | null>(null);
   const [addingVehicle, setAddingVehicle] = useState(false);
 
   const [selectedVehicleId, setSelectedVehicleId] = useState(initialVehicleId);
@@ -218,6 +219,7 @@ export function BookWashPage() {
   const handleQuickAddVehicle = async () => {
     const chosenType = quickTypeId || activeTypes[0]?.vehicle_type_id;
     if (!quickPlate.trim() || !quickModel.trim() || !chosenType) return;
+    setQuickPlateError(null);
     setAddingVehicle(true);
     try {
       const client = requireSupabase();
@@ -235,7 +237,11 @@ export function BookWashPage() {
       setQuickModel('');
       pushToast({ title: 'Vehicle saved', tone: 'positive' });
     } catch (err) {
-      pushToast({ title: 'Could not save vehicle', description: formatRpcError(err), tone: 'negative' });
+      const msg = formatRpcError(err);
+      if (msg.toLowerCase().includes('plate')) {
+        setQuickPlateError(msg);
+      }
+      pushToast({ title: 'Could not save vehicle', description: msg, tone: 'negative' });
     } finally {
       setAddingVehicle(false);
     }
@@ -411,10 +417,23 @@ export function BookWashPage() {
                       <Input
                         id="q-plate"
                         value={quickPlate}
-                        onChange={(e) => setQuickPlate(e.target.value.toUpperCase())}
+                        onChange={(e) => {
+                          setQuickPlate(e.target.value.toUpperCase());
+                          if (quickPlateError) setQuickPlateError(null);
+                        }}
+                        aria-invalid={Boolean(quickPlateError)}
                         placeholder="NBC 4821"
-                        className="font-mono uppercase"
+                        className={
+                          quickPlateError
+                            ? 'font-mono uppercase border-negative focus:border-negative'
+                            : 'font-mono uppercase'
+                        }
                       />
+                      {quickPlateError && (
+                        <p role="alert" className="text-[12px] text-negative">
+                          {quickPlateError}
+                        </p>
+                      )}
                     </div>
                     <div className="space-y-1">
                       <Label htmlFor="q-model">Model</Label>

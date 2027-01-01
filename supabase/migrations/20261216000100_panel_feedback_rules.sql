@@ -23,12 +23,18 @@ DECLARE
   v_actor public.accounts;
   v_target_customer_id uuid;
   v_plate text;
+  v_plate_norm text;
   v_model text;
   v_vehicle public.vehicles;
 BEGIN
   v_actor := public._require_actor('customer', 'cashier', 'owner');
   v_plate := left(upper(public._assert_nonblank(p_plate_number, 'INVALID_PLATE_NUMBER')), 20);
+  v_plate_norm := regexp_replace(v_plate, '[^A-Z0-9]', '', 'g');
   v_model := left(public._assert_nonblank(p_model, 'INVALID_VEHICLE_MODEL'), 100);
+
+  IF v_plate_norm = '' THEN
+    RAISE EXCEPTION 'INVALID_PLATE_NUMBER';
+  END IF;
 
   IF NOT EXISTS (
     SELECT 1 FROM public.vehicle_types
@@ -54,11 +60,11 @@ BEGIN
 
   IF EXISTS (
     SELECT 1 FROM public.vehicles
-    WHERE upper(btrim(plate_number)) = v_plate
+    WHERE regexp_replace(upper(plate_number), '[^A-Z0-9]', '', 'g') = v_plate_norm
       AND is_active = true
       AND (p_vehicle_id IS NULL OR vehicle_id <> p_vehicle_id)
   ) THEN
-    RAISE EXCEPTION 'DUPLICATE_PLATE: This plate number is already registered.';
+    RAISE EXCEPTION 'DUPLICATE_PLATE: Plate number is already registered';
   END IF;
 
   IF p_vehicle_id IS NOT NULL THEN
@@ -73,21 +79,29 @@ BEGIN
       RAISE EXCEPTION 'VEHICLE_TRANSFER_FORBIDDEN: create a new vehicle record instead of transferring ownership';
     END IF;
 
-    UPDATE public.vehicles
-    SET
-      plate_number = v_plate,
-      model = v_model,
-      vehicle_type_id = p_vehicle_type_id
-    WHERE vehicle_id = p_vehicle_id
-    RETURNING * INTO v_vehicle;
+    BEGIN
+      UPDATE public.vehicles
+      SET
+        plate_number = v_plate,
+        model = v_model,
+        vehicle_type_id = p_vehicle_type_id
+      WHERE vehicle_id = p_vehicle_id
+      RETURNING * INTO v_vehicle;
+    EXCEPTION WHEN unique_violation THEN
+      RAISE EXCEPTION 'DUPLICATE_PLATE: Plate number is already registered';
+    END;
   ELSE
     IF NOT EXISTS (SELECT 1 FROM public.customers WHERE customer_id = v_target_customer_id) THEN
       RAISE EXCEPTION 'CUSTOMER_NOT_FOUND';
     END IF;
 
-    INSERT INTO public.vehicles (customer_id, vehicle_type_id, plate_number, model, is_active)
-    VALUES (v_target_customer_id, p_vehicle_type_id, v_plate, v_model, true)
-    RETURNING * INTO v_vehicle;
+    BEGIN
+      INSERT INTO public.vehicles (customer_id, vehicle_type_id, plate_number, model, is_active)
+      VALUES (v_target_customer_id, p_vehicle_type_id, v_plate, v_model, true)
+      RETURNING * INTO v_vehicle;
+    EXCEPTION WHEN unique_violation THEN
+      RAISE EXCEPTION 'DUPLICATE_PLATE: Plate number is already registered';
+    END;
   END IF;
 
   RETURN jsonb_build_object(
@@ -96,6 +110,10 @@ BEGIN
   );
 END;
 $$;
+
+CREATE UNIQUE INDEX IF NOT EXISTS vehicles_active_plate_norm_uidx
+  ON public.vehicles ((regexp_replace(upper(plate_number), '[^A-Z0-9]', '', 'g')))
+  WHERE is_active = true;
 
 -- ============================================================================
 -- 2. Only once a day per plate number in create_booking & reschedule_booking
@@ -241,7 +259,7 @@ BEGIN
     FROM public.bookings b
     JOIN public.vehicles v ON v.vehicle_id = b.vehicle_id
     JOIN public.bay_allocations ba ON ba.booking_id = b.booking_id
-    WHERE upper(btrim(v.plate_number)) = upper(btrim(v_vehicle.plate_number))
+    WHERE regexp_replace(upper(v.plate_number), '[^A-Z0-9]', '', 'g') = regexp_replace(upper(v_vehicle.plate_number), '[^A-Z0-9]', '', 'g')
       AND b.status IN ('confirmed', 'checked_in')
       AND (ba.starts_at AT TIME ZONE v_settings.timezone)::date = v_local_start::date
   ) THEN
